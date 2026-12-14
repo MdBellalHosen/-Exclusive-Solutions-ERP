@@ -31,7 +31,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             {!customer.active && <span className="ml-2 text-base font-normal text-slate-500">(inactive)</span>}
           </h1>
         </div>
-        {canEdit && <CustomerActiveToggle id={customer.id} active={customer.active} />}
+        <div className="flex flex-wrap items-center gap-4">
+          {canEdit && customer.active && (
+            <Link
+              href={`/invoices/new?customer=${customer.id}`}
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            >
+              New invoice
+            </Link>
+          )}
+          {canEdit && <CustomerActiveToggle id={customer.id} active={customer.active} />}
+        </div>
       </header>
 
       <CustomerForm
