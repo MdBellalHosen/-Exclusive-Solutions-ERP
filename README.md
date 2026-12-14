@@ -12,8 +12,8 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 
 | Stage | Weeks | Status |
 | --- | --- | --- |
-| Setup, login, chart of accounts | 1 | In progress |
-| Vouchers, ledger, approvals | 2–3 | Not started |
+| Setup, login, chart of accounts | 1 | Done |
+| Vouchers, ledger, approvals | 2–3 | Next |
 | Invoices, receipts, milestones | 4–5 | Not started |
 | Bills, payments, VDS, imports | 6–7 | Not started |
 | Banks, cheques, expenses | 8 | Not started |
@@ -64,10 +64,18 @@ docker compose up -d db       # starts PostgreSQL on port 5432
 npm install
 npx prisma migrate dev        # creates the database tables
 npm run db:seed               # adds the company, fiscal year and chart of accounts
+npm run create-user -- --email you@example.com --name "Your Name" --role ADMIN
 npm run dev
 ```
 
-Open <http://localhost:3000>. The health check is at <http://localhost:3000/api/health>.
+Open <http://localhost:3000> and sign in with the email and the temporary password that `create-user` printed. Admins and Accountants are asked to turn on two-factor authentication (an authenticator app such as Google Authenticator) before they can use the ERP. The health check is at <http://localhost:3000/api/health>.
+
+## Users and login
+
+- There is no public sign-up. Create each person with `npm run create-user` and one of the roles `ADMIN`, `ACCOUNTANT`, `ACCOUNTS_ASSISTANT`, `PROJECT_MANAGER` or `AUDITOR`. Running it again for the same email resets the password and adds the role.
+- To set the password yourself instead of getting a generated one, put it in the `NEW_USER_PASSWORD` environment variable.
+- Sessions end after 30 minutes without activity.
+- What each role may do is defined in `src/lib/permissions.ts`.
 
 ## Scripts
 
@@ -82,6 +90,7 @@ Open <http://localhost:3000>. The health check is at <http://localhost:3000/api/
 | `npm run db:migrate` | Create and apply a database migration |
 | `npm run db:seed` | Load the default data |
 | `npm run db:studio` | Open Prisma Studio to browse the data |
+| `npm run create-user` | Create a user or reset a password, with a role |
 
 ## Project structure
 

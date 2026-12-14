@@ -15,6 +15,8 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Placeholder so the build can load the auth module; the real secret is set at runtime.
+ENV BETTER_AUTH_SECRET=build-time-placeholder-not-used-at-runtime
 RUN npx prisma generate && npm run build
 
 # Minimal runtime image.

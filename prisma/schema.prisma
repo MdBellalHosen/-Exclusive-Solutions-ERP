@@ -199,12 +199,18 @@ model User {
   id            String   @id @default(cuid())
   name          String
   email         String   @unique
-  emailVerified Boolean  @default(false) @map("email_verified")
-  image         String?
-  active        Boolean  @default(true)
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  emailVerified    Boolean  @default(false) @map("email_verified")
+  image            String?
+  /// Set by Better Auth's two-factor plugin once TOTP is verified.
+  twoFactorEnabled Boolean  @default(false) @map("two_factor_enabled")
+  /// Inactive users cannot sign in.
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
+  sessions                 Session[]
+  authAccounts             AuthAccount[]
+  twoFactors               TwoFactor[]
   roles                    UserRole[]
   vouchersCreated          Voucher[]        @relation("VoucherCreatedBy")
   vouchersSubmitted        Voucher[]        @relation("VoucherSubmittedBy")
@@ -220,6 +226,81 @@ model User {
   auditLogs                AuditLog[]
 
   @@map("users")
+}
+
+// ─── Login (Better Auth) ──────────────────────────────────────────────────
+// Model and field names follow Better Auth's Prisma adapter. The login
+// account model is AuthAccount because Account is the chart of accounts.
+
+/// A signed-in browser session.
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+/// Login method for a user. Email and password logins use providerId "credential".
+model AuthAccount {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  /// Password hash. Never the password itself.
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+/// Short-lived tokens, e.g. for password reset.
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("auth_verifications")
+}
+
+/// Authenticator-app (TOTP) secret and backup codes, encrypted by Better Auth.
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  /// True once the user has confirmed a code from the app.
+  verified                Boolean   @default(false)
+  /// Consecutive wrong codes, used for lockout.
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until")
+  userId                  String    @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_two_factors")
 }
 
 /// A user's role in a company. Permissions per role are defined in code.
