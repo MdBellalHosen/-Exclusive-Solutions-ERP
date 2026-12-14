@@ -141,6 +141,29 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         </table>
       </div>
 
+      {voucher.allocations.length > 0 && (
+        <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+          <h2 className="mb-2 font-semibold">Invoices settled</h2>
+          <ul className="space-y-1">
+            {voucher.allocations.map((a) => (
+              <li key={a.id} className="tabular-nums">
+                {a.invoice ? (
+                  <Link href={`/invoices/${a.invoice.id}`} className="font-medium text-brand-700 underline">
+                    {a.invoice.number}
+                  </Link>
+                ) : (
+                  "Invoice"
+                )}
+                : {formatTaka(a.amount.toString())}
+                {Number(a.vdsAmount) !== 0 && ` · VDS ${formatTaka(a.vdsAmount.toString())}`}
+                {Number(a.incomeTaxAmount) !== 0 && ` · AIT ${formatTaka(a.incomeTaxAmount.toString())}`}
+                {a.certificateNo && ` · certificate ${a.certificateNo}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <p className="text-sm">
         <span className="text-slate-500">In words: </span>
         <span className="font-medium">{amountInWords(total)}</span>

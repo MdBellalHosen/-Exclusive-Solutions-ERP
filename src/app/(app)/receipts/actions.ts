@@ -1,0 +1,52 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { prisma } from "@/lib/db";
+import { parseReceiptPayload } from "@/lib/receipt-form";
+import { requireUser } from "@/lib/session";
+import { isLedgerError } from "@/modules/ledger/errors";
+import { applyAdvance, recordReceipt } from "@/modules/sales/receipts";
+
+export type ReceiptActionState = { error?: string; message?: string } | undefined;
+
+export async function recordReceiptAction(_prev: ReceiptActionState, formData: FormData): Promise<ReceiptActionState> {
+  const user = await requireUser();
+  const parsed = parseReceiptPayload(formData.get("payload"));
+  if (!parsed.ok) return { error: parsed.error };
+
+  let voucherId: string;
+  try {
+    ({ voucherId } = await recordReceipt(prisma, { ...parsed.value, companyId: DEFAULT_COMPANY_ID }, user));
+  } catch (error) {
+    if (isLedgerError(error)) return { error: error.message };
+    throw error;
+  }
+  revalidatePath("/receipts");
+  revalidatePath(`/customers/${parsed.value.customerId}`);
+  redirect(`/vouchers/${voucherId}`);
+}
+
+export async function applyAdvanceAction(_prev: ReceiptActionState, formData: FormData): Promise<ReceiptActionState> {
+  const user = await requireUser();
+  const customerId = String(formData.get("customerId") ?? "");
+  const allocations = formData
+    .getAll("invoiceId")
+    .map((invoiceId, i) => ({ invoiceId: String(invoiceId), amount: String(formData.getAll("amount")[i] ?? "").trim() }))
+    .filter((row) => row.amount !== "");
+
+  let number: string;
+  try {
+    ({ number } = await applyAdvance(
+      prisma,
+      { companyId: DEFAULT_COMPANY_ID, customerId, date: String(formData.get("date") ?? ""), allocations },
+      user,
+    ));
+  } catch (error) {
+    if (isLedgerError(error)) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/customers/${customerId}`);
+  return { message: `Advance applied in ${number}.` };
+}

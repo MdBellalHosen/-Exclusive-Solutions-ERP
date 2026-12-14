@@ -6,8 +6,13 @@ import { prisma } from "@/lib/db";
 import { fromPaisa, toPaisa } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { formatDate, fromDbDate } from "@/lib/dates";
+import { toBusinessDate } from "@/lib/fiscal-year";
+import { formatTaka } from "@/lib/money";
 import { getCustomer } from "@/modules/parties/customers";
+import { customerBalances, openInvoices } from "@/modules/sales/receivables";
 import { CustomerActiveToggle, CustomerForm } from "../customer-form";
+import { ApplyAdvanceForm } from "./apply-advance-form";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -18,6 +23,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const customer = await getCustomer(prisma, DEFAULT_COMPANY_ID, id);
   if (!customer) notFound();
   const canEdit = can(user.roles, "documents.draft");
+  const canPost = can(user.roles, "documents.post");
+  const [balances, open] = await Promise.all([
+    customerBalances(prisma, DEFAULT_COMPANY_ID, customer.id),
+    openInvoices(prisma, DEFAULT_COMPANY_ID, customer.id),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -40,9 +50,71 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               New invoice
             </Link>
           )}
+          {canPost && (
+            <Link
+              href={`/receipts/new?customer=${customer.id}`}
+              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Record receipt
+            </Link>
+          )}
           {canEdit && <CustomerActiveToggle id={customer.id} active={customer.active} />}
         </div>
       </header>
+
+      <section aria-label="Balances" className="grid gap-4 sm:grid-cols-3">
+        {[
+          { label: "Owed now", value: balances.receivable, note: "Posted invoices less receipts" },
+          { label: "Retention held", value: balances.retention, note: "Due after the defect liability period" },
+          { label: "Advances", value: balances.advances, note: "Paid before invoicing" },
+        ].map((card) => (
+          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+            <p className="text-sm text-slate-600">{card.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(card.value)}</p>
+            <p className="text-xs text-slate-500">{card.note}</p>
+          </div>
+        ))}
+      </section>
+
+      {open.length > 0 && (
+        <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold">Open invoices</h2>
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-4 py-2">Invoice</th>
+                <th className="px-4 py-2">Date</th>
+                <th className="px-4 py-2">Due</th>
+                <th className="px-4 py-2 text-right">Billed</th>
+                <th className="px-4 py-2 text-right">Open</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {open.map((invoice) => (
+                <tr key={invoice.id}>
+                  <td className="px-4 py-2 font-medium">
+                    <Link href={`/invoices/${invoice.id}`} className="text-brand-700 hover:underline">
+                      {invoice.number}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-2 tabular-nums">{formatDate(fromDbDate(invoice.date))}</td>
+                  <td className="px-4 py-2 tabular-nums">{invoice.dueDate ? formatDate(fromDbDate(invoice.dueDate)) : ""}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatTaka(invoice.receivable)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatTaka(invoice.outstanding)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
+      {canPost && Number(balances.advances) > 0 && open.length > 0 && (
+        <ApplyAdvanceForm
+          customerId={customer.id}
+          today={toBusinessDate()}
+          invoices={open.map((invoice) => ({ id: invoice.id, number: invoice.number, outstanding: invoice.outstanding }))}
+        />
+      )}
 
       <CustomerForm
         canEdit={canEdit}
