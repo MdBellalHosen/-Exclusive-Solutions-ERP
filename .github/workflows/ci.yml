@@ -154,7 +154,14 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /settings/periods: %{http_code}\n" http://localhost:3000/settings/periods
           grep -q 'Fiscal year' page.html
 
-          echo "9. Only an Admin can open Users & roles"
+          echo "9. Customers list and form open for an assistant"
+          curl -s -b assistant.txt -o page.html -w "   /customers: %{http_code}\n" http://localhost:3000/customers
+          grep -q 'No customers yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /customers/new: %{http_code}\n" http://localhost:3000/customers/new
+          grep -q 'They deduct VAT at source' page.html
+
+          echo "10. Only an Admin can open Users & roles and Company details"
+          curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           echo "Login smoke test passed."
 
