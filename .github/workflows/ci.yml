@@ -166,9 +166,11 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /invoices/new: %{http_code}\n" http://localhost:3000/invoices/new
           grep -q 'Add a customer first' page.html
 
-          echo "11. Receipts list opens"
+          echo "11. Receipts and credit notes lists open"
           curl -s -b assistant.txt -o page.html -w "   /receipts: %{http_code}\n" http://localhost:3000/receipts
           grep -q 'No receipts yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /credit-notes: %{http_code}\n" http://localhost:3000/credit-notes
+          grep -q 'No credit notes yet' page.html
 
           echo "12. Receivables aging and retention open"
           curl -s -b assistant.txt -o page.html -w "   /receivables: %{http_code}\n" http://localhost:3000/receivables

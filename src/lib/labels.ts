@@ -7,6 +7,7 @@ export const VOUCHER_TYPE_LABELS: Record<string, string> = {
   CONTRA: "Contra",
   SALES: "Sales",
   PURCHASE: "Purchase",
+  CREDIT_NOTE: "Credit note",
 };
 
 export const VOUCHER_TYPE_HELP: Record<string, string> = {
@@ -66,5 +67,12 @@ export const MILESTONE_TRIGGER_LABELS: Record<string, string> = {
   DELIVERY: "On delivery",
   COMMISSIONING: "On commissioning",
   RETENTION: "Retention (end of defect liability)",
+  OTHER: "Other",
+};
+
+export const CREDIT_NOTE_REASON_LABELS: Record<string, string> = {
+  RETURN: "Goods returned",
+  PRICE_REDUCTION: "Price reduced",
+  CANCELLATION: "Supply cancelled",
   OTHER: "Other",
 };

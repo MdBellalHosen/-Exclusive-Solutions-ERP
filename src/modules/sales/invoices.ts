@@ -375,6 +375,11 @@ export async function getInvoice(db: Db, companyId: string, invoiceId: string) {
       project: { select: { code: true, name: true } },
       milestone: { select: { name: true } },
       voucher: { select: { id: true, number: true, postedAt: true } },
+      creditNotes: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, number: true, status: true, date: true, total: true },
+      },
       createdBy: { select: { name: true } },
     },
   });

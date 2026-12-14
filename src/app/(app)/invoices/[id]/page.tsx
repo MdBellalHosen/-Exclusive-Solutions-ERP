@@ -210,6 +210,33 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
       </article>
 
+      {(invoice.creditNotes.length > 0 || (posted && can(user.roles, "documents.draft"))) && (
+        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Credit notes</h2>
+            {posted && can(user.roles, "documents.draft") && (
+              <Link href={`/credit-notes/new?invoice=${invoice.id}`} className="text-brand-700 underline">
+                New credit note (Mushak 6.7)
+              </Link>
+            )}
+          </div>
+          {invoice.creditNotes.length === 0 ? (
+            <p className="text-slate-600">None. Raise one for goods returned or a price reduced on this invoice.</p>
+          ) : (
+            <ul className="space-y-1">
+              {invoice.creditNotes.map((note) => (
+                <li key={note.id} className="tabular-nums">
+                  <Link href={`/credit-notes/${note.id}`} className="font-medium text-brand-700 underline">
+                    {note.status === "POSTED" ? note.number : "Draft"}
+                  </Link>{" "}
+                  of {formatDate(fromDbDate(note.date))}: {formatTaka(note.total.toString())}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <InvoiceActions
         id={invoice.id}
         canEdit={invoice.status === "DRAFT" && can(user.roles, "documents.draft")}
