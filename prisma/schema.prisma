@@ -190,6 +190,7 @@ model Company {
   ledgerEntries      LedgerEntry[]
   invoices           Invoice[]
   creditNotes        CreditNote[]
+  vdsCertificates    VdsCertificate[]
   bills              Bill[]
   allocations        Allocation[]
   cheques            Cheque[]
@@ -345,6 +346,7 @@ model FiscalYear {
   periods          FiscalPeriod[]
   vouchers         Voucher[]
   voucherSequences VoucherSequence[]
+  vdsCertificates  VdsCertificate[]
 
   @@unique([companyId, code])
   @@map("fiscal_years")
@@ -471,6 +473,7 @@ model Party {
   ledgerEntries LedgerEntry[]
   invoices      Invoice[]
   bills         Bill[]
+  vdsCertificates VdsCertificate[]
   cheques       Cheque[]
   expenseClaims ExpenseClaim[]
 
@@ -601,6 +604,7 @@ model Voucher {
   allocations  Allocation[]
   invoice      Invoice?
   creditNote   CreditNote?
+  vdsCertificate VdsCertificate?
   bill         Bill?
   cheques      Cheque[]
   expenseClaim ExpenseClaim?
@@ -882,6 +886,8 @@ model Allocation {
   incomeTaxAmount Decimal  @default(0) @map("income_tax_amount") @db.Decimal(18, 2)
   /// Retention collected on the invoice (credited to retention receivable, not accounts receivable).
   retentionAmount Decimal  @default(0) @map("retention_amount") @db.Decimal(18, 2)
+  /// For a foreign bill: the amount settled in the bill's currency (amount is the BDT cleared).
+  foreignAmount   Decimal? @map("foreign_amount") @db.Decimal(18, 2)
   certificateNo   String?  @map("certificate_no")
   createdAt       DateTime @default(now()) @map("created_at")
 
@@ -893,6 +899,32 @@ model Allocation {
   @@index([invoiceId])
   @@index([billId])
   @@map("allocations")
+}
+
+/// Mushak 6.6: certificate of VAT deducted at source, issued to a supplier when a payment
+/// that withholds VDS is posted. Numbered per fiscal year without gaps (VDS-2627-00001).
+model VdsCertificate {
+  id           String   @id @default(cuid())
+  companyId    String   @map("company_id")
+  fiscalYearId String   @map("fiscal_year_id")
+  sequence     Int
+  number       String
+  voucherId    String   @unique @map("voucher_id")
+  supplierId   String   @map("supplier_id")
+  date         DateTime @db.Date
+  /// VAT deducted in total; the per-bill amounts are on the payment's allocations.
+  amount       Decimal  @db.Decimal(18, 2)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+  voucher    Voucher    @relation(fields: [voucherId], references: [id])
+  supplier   Party      @relation(fields: [supplierId], references: [id])
+
+  @@unique([companyId, number])
+  @@unique([companyId, fiscalYearId, sequence])
+  @@index([supplierId])
+  @@map("vds_certificates")
 }
 
 // ─── Banking ──────────────────────────────────────────────────────────────

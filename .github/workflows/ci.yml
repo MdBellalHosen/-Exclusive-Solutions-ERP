@@ -183,7 +183,7 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /projects/new: %{http_code}\n" http://localhost:3000/projects/new
           grep -q 'Defect liability' page.html
 
-          echo "14. Suppliers, tax rates and bills open"
+          echo "14. Suppliers, tax rates, bills and payments open"
           curl -s -b assistant.txt -o page.html -w "   /suppliers: %{http_code}\n" http://localhost:3000/suppliers
           grep -q 'No suppliers yet' page.html
           curl -s -b assistant.txt -o page.html -w "   /suppliers/new: %{http_code}\n" http://localhost:3000/suppliers/new
@@ -194,6 +194,8 @@ jobs:
           grep -q 'No bills here yet' page.html
           curl -s -b assistant.txt -o page.html -w "   /bills/new: %{http_code}\n" http://localhost:3000/bills/new
           grep -q 'Add a supplier first' page.html
+          curl -s -b assistant.txt -o page.html -w "   /payments: %{http_code}\n" http://localhost:3000/payments
+          grep -q 'No supplier payments yet' page.html
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'

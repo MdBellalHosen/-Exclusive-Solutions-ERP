@@ -143,7 +143,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
 
       {voucher.allocations.length > 0 && (
         <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-          <h2 className="mb-2 font-semibold">Invoices settled</h2>
+          <h2 className="mb-2 font-semibold">{voucher.allocations.some((a) => a.bill) ? "Bills settled" : "Invoices settled"}</h2>
           <ul className="space-y-1">
             {voucher.allocations.map((a) => (
               <li key={a.id} className="tabular-nums">
@@ -151,17 +151,30 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
                   <Link href={`/invoices/${a.invoice.id}`} className="font-medium text-brand-700 underline">
                     {a.invoice.number}
                   </Link>
+                ) : a.bill ? (
+                  <Link href={`/bills/${a.bill.id}`} className="font-medium text-brand-700 underline">
+                    {a.bill.number}
+                  </Link>
                 ) : (
-                  "Invoice"
+                  "Document"
                 )}
+                {a.bill && a.foreignAmount !== null && ` · ${a.bill.currency} ${formatTaka(a.foreignAmount.toString(), { symbol: false })} ·`}
                 : {formatTaka(a.amount.toString())}
                 {Number(a.retentionAmount) !== 0 && ` · retention ${formatTaka(a.retentionAmount.toString())}`}
                 {Number(a.vdsAmount) !== 0 && ` · VDS ${formatTaka(a.vdsAmount.toString())}`}
-                {Number(a.incomeTaxAmount) !== 0 && ` · AIT ${formatTaka(a.incomeTaxAmount.toString())}`}
+                {Number(a.incomeTaxAmount) !== 0 && ` · ${a.bill ? "TDS" : "AIT"} ${formatTaka(a.incomeTaxAmount.toString())}`}
                 {a.certificateNo && ` · certificate ${a.certificateNo}`}
               </li>
             ))}
           </ul>
+          {voucher.vdsCertificate && (
+            <p className="mt-2">
+              Mushak 6.6 VDS certificate:{" "}
+              <Link href={`/payments/vds/${voucher.vdsCertificate.id}`} className="font-medium text-brand-700 underline">
+                {voucher.vdsCertificate.number}
+              </Link>
+            </p>
+          )}
         </section>
       )}
 

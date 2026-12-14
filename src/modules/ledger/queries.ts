@@ -52,7 +52,13 @@ export async function getVoucher(db: Db, companyId: string, id: string) {
       approvedBy: { select: { name: true } },
       reversalOf: { select: { id: true, number: true } },
       reversedBy: { select: { id: true, number: true } },
-      allocations: { include: { invoice: { select: { id: true, number: true } } } },
+      allocations: {
+        include: {
+          invoice: { select: { id: true, number: true } },
+          bill: { select: { id: true, number: true, currency: true } },
+        },
+      },
+      vdsCertificate: { select: { id: true, number: true } },
     },
   });
 }
