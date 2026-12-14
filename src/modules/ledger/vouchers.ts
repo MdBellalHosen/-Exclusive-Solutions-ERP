@@ -499,6 +499,12 @@ export async function reverseVoucher(
     if (original.reversedBy) {
       throw new LedgerError("ALREADY_REVERSED", `${original.number} has already been reversed.`);
     }
+    if (original.type === "SALES" || original.type === "PURCHASE") {
+      throw new LedgerError(
+        "INVALID_INPUT",
+        `${original.number} comes from an invoice or bill. Correct it with a credit or debit note on that document.`,
+      );
+    }
 
     const year = await findFiscalYear(tx, companyId, input.date);
     const reversal = await tx.voucher.create({
@@ -599,4 +605,39 @@ export async function postOpeningBalances(
 
     return postInTransaction(tx, voucher, actor, { approved: false, allowInactive: false });
   });
+}
+
+/**
+ * Creates and posts a voucher in one step inside the caller's transaction. Used by
+ * documents that post themselves (sales invoices, receipts), which check permissions first.
+ */
+export async function createAndPostVoucherInTx(
+  tx: Tx,
+  input: {
+    companyId: string;
+    type: VoucherType;
+    date: string;
+    narration?: string | null;
+    reference?: string | null;
+    lines: VoucherLineInput[];
+  },
+  actor: Actor,
+): Promise<{ id: string; number: string }> {
+  const year = await findFiscalYear(tx, input.companyId, input.date);
+  const { lines, total } = await checkLines(tx, input.companyId, input.type, cleanLines(input.lines));
+  const voucher = await tx.voucher.create({
+    data: {
+      companyId: input.companyId,
+      fiscalYearId: year.id,
+      type: input.type,
+      date: toDbDate(input.date),
+      narration: clean(input.narration),
+      reference: clean(input.reference),
+      totalAmount: total,
+      createdById: actor.id,
+      lines: { create: lines.map((line, i) => ({ lineNo: i + 1, ...line })) },
+    },
+    include: { lines: { orderBy: { lineNo: "asc" } } },
+  });
+  return postInTransaction(tx, voucher, actor, { approved: false, allowInactive: false });
 }

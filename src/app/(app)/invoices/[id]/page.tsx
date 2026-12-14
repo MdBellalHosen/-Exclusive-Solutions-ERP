@@ -1,0 +1,218 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { formatDate, fromDbDate } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { amountInWords, formatTaka, fromPaisa, toPaisa } from "@/lib/money";
+import { can, canViewVouchers } from "@/lib/permissions";
+import { requireUser } from "@/lib/session";
+import { getInvoice } from "@/modules/sales/invoices";
+import { InvoiceActions } from "./invoice-actions";
+
+export const metadata: Metadata = { title: "Invoice" };
+
+const money = (value: { toString(): string }) => formatTaka(value.toString(), { symbol: false });
+
+function dhakaDateTime(instant: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(instant);
+}
+
+export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  if (!canViewVouchers(user.roles)) redirect("/?denied=1");
+  const { id } = await params;
+  const invoice = await getInvoice(prisma, DEFAULT_COMPANY_ID, id);
+  if (!invoice) notFound();
+
+  const posted = invoice.status === "POSTED";
+  const retention = toPaisa(invoice.retentionAmount.toString());
+  const dueNow = fromPaisa(toPaisa(invoice.total.toString()) - retention);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <Link href="/invoices" className="text-sm text-slate-600 underline">
+          ← Invoices
+        </Link>
+        {invoice.voucher && (
+          <Link href={`/vouchers/${invoice.voucher.id}`} className="text-sm text-slate-600 underline">
+            Sales voucher {invoice.voucher.number}
+          </Link>
+        )}
+      </div>
+
+      {!posted && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {invoice.status === "DRAFT"
+            ? "Draft: not a tax invoice until it is posted."
+            : "Cancelled: this invoice was never posted."}
+        </p>
+      )}
+
+      {/* Mushak 6.3 tax invoice layout. Confirm the final print format with the VAT consultant. */}
+      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+        <header className="text-center">
+          <p className="text-xs text-slate-500">Mushak-6.3 · মূসক-৬.৩</p>
+          <h1 className="text-xl font-semibold">Tax Invoice · কর চালানপত্র</h1>
+        </header>
+
+        <div className="grid gap-4 text-sm sm:grid-cols-2">
+          <section>
+            <h2 className="text-xs font-semibold uppercase text-slate-500">Seller</h2>
+            <p className="font-medium">{invoice.company.name}</p>
+            <p className="whitespace-pre-line text-slate-700">{invoice.company.address}</p>
+            <p>
+              BIN: {invoice.company.bin ?? <span className="font-medium text-red-700">not set</span>}
+            </p>
+          </section>
+          <section>
+            <h2 className="text-xs font-semibold uppercase text-slate-500">Buyer</h2>
+            <p className="font-medium">{invoice.customer.name}</p>
+            <p className="whitespace-pre-line text-slate-700">{invoice.customer.address}</p>
+            <p>BIN: {invoice.customer.bin ?? "None"}</p>
+          </section>
+        </div>
+
+        <dl className="grid gap-2 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-slate-500">Invoice no.</dt>
+            <dd className="font-medium">{posted ? invoice.mushakNumber : "Draft"}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Date</dt>
+            <dd className="font-medium tabular-nums">{formatDate(fromDbDate(invoice.date))}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Issued at</dt>
+            <dd className="font-medium tabular-nums">
+              {invoice.voucher?.postedAt ? dhakaDateTime(invoice.voucher.postedAt) : "Not issued"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Due date</dt>
+            <dd className="font-medium tabular-nums">{invoice.dueDate ? formatDate(fromDbDate(invoice.dueDate)) : "None"}</dd>
+          </div>
+          {invoice.project && (
+            <div className="sm:col-span-4">
+              <dt className="text-slate-500">Project</dt>
+              <dd className="font-medium">
+                {invoice.project.code} {invoice.project.name}
+              </dd>
+            </div>
+          )}
+        </dl>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] border-collapse text-sm">
+            <thead>
+              <tr className="border-y border-slate-300 bg-slate-50 text-left text-xs text-slate-600">
+                <th className="px-2 py-2">Sl.</th>
+                <th className="px-2 py-2">Description</th>
+                <th className="px-2 py-2">Unit</th>
+                <th className="px-2 py-2 text-right">Qty</th>
+                <th className="px-2 py-2 text-right">Unit price ৳</th>
+                <th className="px-2 py-2 text-right">Value ৳</th>
+                <th className="px-2 py-2 text-right">SD</th>
+                <th className="px-2 py-2 text-right">VAT rate</th>
+                <th className="px-2 py-2 text-right">VAT ৳</th>
+                <th className="px-2 py-2 text-right">Total incl. taxes ৳</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {invoice.lines.map((line) => {
+                const vat = toPaisa(line.vatAmount.toString());
+                const value = fromPaisa(toPaisa(line.lineTotal.toString()) - vat);
+                return (
+                  <tr key={line.id}>
+                    <td className="px-2 py-2 tabular-nums">{line.lineNo}</td>
+                    <td className="px-2 py-2">{line.description}</td>
+                    <td className="px-2 py-2">{line.unit ?? ""}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{Number(line.quantity.toString())}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{money(line.unitPrice)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{money(value)}</td>
+                    <td className="px-2 py-2 text-right text-slate-400">—</td>
+                    <td className="px-2 py-2 text-right tabular-nums">
+                      {line.vatRate ? `${Number(line.vatRate.rate.toString())}%` : "—"}
+                    </td>
+                    <td className="px-2 py-2 text-right tabular-nums">{money(line.vatAmount)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{money(line.lineTotal)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot className="border-t border-slate-300 text-sm">
+              <tr>
+                <td colSpan={9} className="px-2 py-1 text-right text-slate-500">
+                  Value before discount
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{money(invoice.subtotal)}</td>
+              </tr>
+              {Number(invoice.discountTotal) > 0 && (
+                <tr>
+                  <td colSpan={9} className="px-2 py-1 text-right text-slate-500">
+                    Discount
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums">−{money(invoice.discountTotal)}</td>
+                </tr>
+              )}
+              <tr>
+                <td colSpan={9} className="px-2 py-1 text-right text-slate-500">
+                  VAT
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{money(invoice.vatTotal)}</td>
+              </tr>
+              <tr className="font-semibold">
+                <td colSpan={9} className="px-2 py-1 text-right">
+                  Total including taxes
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{money(invoice.total)}</td>
+              </tr>
+              {retention > 0n && (
+                <>
+                  <tr>
+                    <td colSpan={9} className="px-2 py-1 text-right text-slate-500">
+                      Retention held until the defect liability period ends
+                    </td>
+                    <td className="px-2 py-1 text-right tabular-nums">{money(invoice.retentionAmount)}</td>
+                  </tr>
+                  <tr className="font-semibold">
+                    <td colSpan={9} className="px-2 py-1 text-right">
+                      Payable now
+                    </td>
+                    <td className="px-2 py-1 text-right tabular-nums">{money(dueNow)}</td>
+                  </tr>
+                </>
+              )}
+            </tfoot>
+          </table>
+        </div>
+
+        <p className="text-sm">
+          <span className="text-slate-500">In words: </span>
+          <span className="font-medium">{amountInWords(invoice.total.toString())}</span>
+        </p>
+        {invoice.notes && <p className="text-sm text-slate-600">{invoice.notes}</p>}
+
+        <div className="grid grid-cols-2 gap-8 pt-12 text-center text-sm">
+          <p className="border-t border-slate-400 pt-2">Received by (buyer)</p>
+          <p className="border-t border-slate-400 pt-2">Authorised signature (seller)</p>
+        </div>
+      </article>
+
+      <InvoiceActions
+        id={invoice.id}
+        canEdit={invoice.status === "DRAFT" && can(user.roles, "documents.draft")}
+        canPost={invoice.status === "DRAFT" && can(user.roles, "documents.post")}
+        canCancel={invoice.status === "DRAFT" && can(user.roles, "documents.draft")}
+      />
+    </div>
+  );
+}

@@ -160,7 +160,13 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /customers/new: %{http_code}\n" http://localhost:3000/customers/new
           grep -q 'They deduct VAT at source' page.html
 
-          echo "10. Only an Admin can open Users & roles and Company details"
+          echo "10. Invoice list and form open; the form asks for a customer first"
+          curl -s -b assistant.txt -o page.html -w "   /invoices: %{http_code}\n" http://localhost:3000/invoices
+          grep -q 'No invoices here yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /invoices/new: %{http_code}\n" http://localhost:3000/invoices/new
+          grep -q 'Add a customer first' page.html
+
+          echo "11. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           echo "Login smoke test passed."

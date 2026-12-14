@@ -166,7 +166,13 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
               : { allowed: false, reason: postCheck.reason }
             : null
         }
-        canReverse={voucher.status === "POSTED" && !voucher.reversedBy && can(user.roles, "documents.post")}
+        canReverse={
+          voucher.status === "POSTED" &&
+          !voucher.reversedBy &&
+          voucher.type !== "SALES" &&
+          voucher.type !== "PURCHASE" &&
+          can(user.roles, "documents.post")
+        }
         today={toBusinessDate()}
       />
     </div>
