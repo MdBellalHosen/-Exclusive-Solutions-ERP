@@ -6,6 +6,8 @@ Phase 1 is the **Accounts module**: one double-entry ledger for cash, bank, bKas
 
 The full requirements are in [docs/PRD.md](docs/PRD.md).
 
+**Live demo:** not deployed yet. Follow [docs/DEPLOY.md](docs/DEPLOY.md) to put a test copy online with Vercel and Neon, then replace this line with the link.
+
 ## Status
 
 Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
@@ -130,6 +132,11 @@ These rules keep the books correct. Every pull request must follow them.
 
 CI fails when the schema changed without a migration and prints the SQL that is missing. Never edit a migration that is already on `main`; add a new one.
 
-## Deployment (planned)
+## Deployment
 
-The app will run on a VPS with Docker Compose and Nginx at a subdomain such as `erp.exclusivesolutionsltd.com`, with nightly database backups to Cloudflare R2.
+| Copy | Where | Status |
+| --- | --- | --- |
+| Test and demo | Vercel (Hobby) + Neon, step by step in [docs/DEPLOY.md](docs/DEPLOY.md) | Ready to set up |
+| Production | Company VPS with Docker Compose and Nginx at a subdomain such as `erp.exclusivesolutionsltd.com`, nightly database backups to Cloudflare R2 | Planned for go-live |
+
+Vercel's free Hobby plan is for non-commercial use only, so real company books go on the VPS or a paid Vercel plan.

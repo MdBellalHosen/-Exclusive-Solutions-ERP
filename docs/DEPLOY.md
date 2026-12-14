@@ -1,0 +1,82 @@
+# Deploying a test copy (Vercel + Neon)
+
+This guide puts a **test and demo** copy of the ERP online for free, with a link you can open from any computer or phone. It takes about 20 minutes.
+
+> **Test use only.** Vercel's free Hobby plan is for non-commercial personal use; commercial use needs a paid Pro plan ([Vercel fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines)). Use this copy with sample data while the ERP is being built. Before Exclusive Solutions keeps its real books in it, move to Vercel Pro or to the company VPS with Docker, as planned in the PRD.
+
+## What you need
+
+- This GitHub repository
+- A free [Neon](https://neon.tech) account (the PostgreSQL database)
+- A free [Vercel](https://vercel.com) account, signed up with GitHub
+- Node.js 22 on your computer, for the one-time setup in step 3
+
+## 1. Create the database on Neon
+
+1. Sign in at [console.neon.tech](https://console.neon.tech) and choose **New project**.
+2. Name it `exclusive-erp` and choose the region **AWS Asia Pacific (Singapore)**, closest to Dhaka.
+3. On the project dashboard, click **Connect**, make sure **Connection pooling** is on, and copy the connection string. It looks like:
+
+   ```text
+   postgresql://USER:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+
+   This is your `DATABASE_URL`. Treat it like a password: never commit it or post it in an issue.
+
+## 2. Create the Vercel project
+
+1. In Vercel, choose **Add New → Project** and import `-Exclusive-Solutions-ERP` from GitHub.
+2. Keep the detected framework (Next.js) and the default build settings. `vercel.json` already sets the build command, which applies database migrations before each production build.
+3. Under **Environment Variables**, add both of these for all environments:
+
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | The Neon connection string from step 1 |
+   | `BETTER_AUTH_SECRET` | A long random secret. Make one on any computer with Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+
+4. Click **Deploy**. The first production build creates the database tables. When it finishes, Vercel shows the live link, for example `https://exclusive-solutions-erp.vercel.app`.
+
+You do not need to set `BETTER_AUTH_URL` on Vercel: the app reads the production domain from Vercel. Set it only if you add a custom domain such as `erp.exclusivesolutionsltd.com`.
+
+## 3. Add the company, chart of accounts and first Admin
+
+Run this once from the project folder on your computer, pointing at the Neon database.
+
+PowerShell (Windows):
+
+```powershell
+$env:DATABASE_URL = "postgresql://...your Neon string..."
+npm install
+npm run db:seed
+npm run create-user -- --email you@example.com --name "Your Name" --role ADMIN
+```
+
+Bash (macOS or Linux):
+
+```bash
+export DATABASE_URL="postgresql://...your Neon string..."
+npm install
+npm run db:seed
+npm run create-user -- --email you@example.com --name "Your Name" --role ADMIN
+```
+
+`create-user` prints a temporary password once. Keep it safe.
+
+## 4. Sign in
+
+Open the live link, sign in with that email and password, and turn on two-factor authentication when asked. Then put the link in the **Live demo** line at the top of the README.
+
+## How updates go live
+
+- Every merge into `main` deploys a new production version automatically.
+- Every pull request gets its own preview link, posted on the pull request by Vercel. Previews use the same database but **do not run migrations**, so a preview of a pull request that changes the database can show errors until it is merged.
+- To roll back, open the project in Vercel, pick an earlier deployment and choose **Promote to Production**. Database migrations are not rolled back.
+
+## If something goes wrong
+
+| Symptom | Fix |
+| --- | --- |
+| Build fails at `prisma migrate deploy` | Check `DATABASE_URL` in Vercel's environment variables, then redeploy. |
+| The site shows an error right after sign-in | Check that `BETTER_AUTH_SECRET` is set for the environment you opened, then redeploy. |
+| "Invalid email or password" for a new user | Run `create-user` again with the same email; it resets the password. |
+| Neon database is slow on the first request | Free Neon databases sleep when idle and take a moment to wake. |

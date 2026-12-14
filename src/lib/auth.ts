@@ -2,9 +2,11 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
+import { resolveAuthUrls } from "@/lib/auth-url";
 import { prisma } from "@/lib/db";
 
 const APP_NAME = "Exclusive Solutions ERP";
+const { baseURL, trustedOrigins } = resolveAuthUrls(process.env);
 
 /**
  * Server-side auth (Better Auth). Users sign in with email and password, plus an
@@ -13,7 +15,8 @@ const APP_NAME = "Exclusive Solutions ERP";
  */
 export const auth = betterAuth({
   appName: APP_NAME,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL,
+  trustedOrigins,
   secret: process.env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   // "Account" is the chart of accounts, so login accounts live in AuthAccount.
