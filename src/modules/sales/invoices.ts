@@ -36,6 +36,8 @@ export type InvoiceInput = {
   companyId: string;
   customerId: string;
   projectId?: string | null;
+  /** The project milestone this invoice bills. Set when the draft is created; editing keeps it. */
+  milestoneId?: string | null;
   date: string;
   dueDate?: string | null;
   /** Percent of the total held back, e.g. "5". */
@@ -69,6 +71,17 @@ async function prepareInvoice(tx: Tx, input: InvoiceInput) {
     if (!project) throw new LedgerError("INVALID_INPUT", "The project was not found.");
     if (project.customerId && project.customerId !== customer.id) {
       throw new LedgerError("INVALID_INPUT", "That project belongs to a different customer.");
+    }
+    if (project.status === "CLOSED" || project.status === "CANCELLED") {
+      throw new LedgerError("INVALID_INPUT", `Project ${project.code} is closed, so it cannot be billed.`);
+    }
+  }
+
+  const milestoneId = input.milestoneId?.trim() || null;
+  if (milestoneId) {
+    const milestone = await tx.projectMilestone.findUnique({ where: { id: milestoneId } });
+    if (!milestone || milestone.projectId !== projectId) {
+      throw new LedgerError("INVALID_INPUT", "This invoice bills a project milestone, so keep that project on it.");
     }
   }
 
@@ -153,6 +166,7 @@ async function prepareInvoice(tx: Tx, input: InvoiceInput) {
   }
 
   return {
+    milestoneId,
     header: {
       customerId: customer.id,
       projectId,
@@ -176,12 +190,17 @@ function requirePermission(actor: Actor, permission: "documents.draft" | "docume
 export async function createDraftInvoice(db: Db, input: InvoiceInput, actor: Actor): Promise<{ id: string }> {
   requirePermission(actor, "documents.draft", "Your role cannot create invoices.");
   return db.$transaction(async (tx) => {
-    const { header, lines } = await prepareInvoice(tx, input);
+    const { header, lines, milestoneId } = await prepareInvoice(tx, input);
+    if (milestoneId) {
+      const billed = await tx.invoice.findFirst({ where: { milestoneId } });
+      if (billed) throw new LedgerError("INVALID_STATUS", `This milestone is already on ${billed.number}.`);
+    }
     const invoice = await tx.invoice.create({
       data: {
         companyId: input.companyId,
         number: `DRAFT-${randomUUID().slice(0, 8).toUpperCase()}`,
         createdById: actor.id,
+        milestoneId,
         ...header,
         lines: { create: lines },
       },
@@ -210,7 +229,7 @@ export async function updateDraftInvoice(
     if (!existing || existing.companyId !== input.companyId) throw new LedgerError("NOT_FOUND", "Invoice not found.");
     if (existing.status !== "DRAFT") throw new LedgerError("INVALID_STATUS", "Only draft invoices can be edited.");
 
-    const { header, lines } = await prepareInvoice(tx, input);
+    const { header, lines } = await prepareInvoice(tx, { ...input, milestoneId: existing.milestoneId });
     await tx.invoiceLine.deleteMany({ where: { invoiceId } });
     await tx.invoice.update({ where: { id: invoiceId }, data: { ...header, lines: { create: lines } } });
     await writeAudit(tx, {
@@ -231,7 +250,8 @@ export async function cancelInvoice(db: Db, invoiceId: string, companyId: string
   await db.$transaction(async (tx) => {
     const updated = await tx.invoice.updateMany({
       where: { id: invoiceId, companyId, status: "DRAFT" },
-      data: { status: "CANCELLED" },
+      // A cancelled draft lets go of its milestone, so the milestone can be billed again.
+      data: { status: "CANCELLED", milestoneId: null },
     });
     if (updated.count !== 1) {
       throw new LedgerError("INVALID_STATUS", "Only draft invoices can be cancelled. A posted invoice needs a credit note.");
@@ -353,6 +373,7 @@ export async function getInvoice(db: Db, companyId: string, invoiceId: string) {
       customer: true,
       company: true,
       project: { select: { code: true, name: true } },
+      milestone: { select: { name: true } },
       voucher: { select: { id: true, number: true, postedAt: true } },
       createdBy: { select: { name: true } },
     },

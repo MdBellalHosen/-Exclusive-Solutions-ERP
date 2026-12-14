@@ -90,6 +90,13 @@ export function canViewVouchers(roles: readonly RoleName[]): boolean {
   return can(roles, "documents.draft") || can(roles, "reports.view");
 }
 
+/** Which projects a user may open: all of them, only those they manage, or none. */
+export function projectAccess(roles: readonly RoleName[]): "all" | "own" | "none" {
+  if (canViewVouchers(roles) || can(roles, "projects.viewAll")) return "all";
+  if (can(roles, "projects.viewOwn")) return "own";
+  return "none";
+}
+
 /** Roles that must use an authenticator app (PRD: 2FA for Admin and Accountant). */
 export const TWO_FACTOR_REQUIRED_ROLES: readonly RoleName[] = ["ADMIN", "ACCOUNTANT"];
 

@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { formatDate, fromDbDate } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { PROJECT_STATUS_LABELS } from "@/lib/labels";
+import { formatPercent, parsePercent } from "@/lib/milestones";
+import { formatTaka, toPaisa } from "@/lib/money";
+import { can, projectAccess } from "@/lib/permissions";
+import { requireUser } from "@/lib/session";
+import { getProject, projectBilling, projectDates } from "@/modules/projects/projects";
+import { projectFormOptions } from "../form-options";
+import { MilestonesEditor, type MilestoneRow } from "../milestones-editor";
+import { ProjectForm } from "../project-form";
+
+export const metadata: Metadata = { title: "Project" };
+
+const plain = (value: { toString(): string } | null) => (value === null ? "" : String(Number(value.toString())));
+
+export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  const access = projectAccess(user.roles);
+  if (access === "none") redirect("/?denied=1");
+  const { id } = await params;
+  const project = await getProject(prisma, DEFAULT_COMPANY_ID, id);
+  if (!project || (access === "own" && project.managerId !== user.id)) notFound();
+
+  const canEdit = can(user.roles, "documents.draft");
+  const [billing, options] = await Promise.all([
+    projectBilling(prisma, DEFAULT_COMPANY_ID, project.id),
+    canEdit
+      ? projectFormOptions(DEFAULT_COMPANY_ID, { customerId: project.customerId, managerId: project.managerId })
+      : Promise.resolve({
+          customers: project.customer ? [{ id: project.customer.id, label: project.customer.name }] : [],
+          managers: project.manager ? [{ id: project.manager.id, label: project.manager.name }] : [],
+        }),
+  ]);
+  const { retentionDue } = projectDates(project);
+
+  const milestones: MilestoneRow[] = project.milestones.map((m) => ({
+    id: m.id,
+    name: m.name,
+    trigger: m.trigger,
+    percent: formatPercent(parsePercent(m.percent.toString())),
+    dueDate: m.dueDate ? fromDbDate(m.dueDate) : "",
+    amount: m.amount.toString(),
+    invoice: m.invoice ? { id: m.invoice.id, number: m.invoice.number, status: m.invoice.status } : null,
+  }));
+  const closed = project.status === "CLOSED" || project.status === "CANCELLED";
+  const canBill = Boolean(project.customerId) && toPaisa(project.contractValue.toString()) > 0n && !closed;
+
+  const cards = [
+    { label: "Contract value", value: formatTaka(billing.contractValue), note: "Before VAT" },
+    {
+      label: "Billed",
+      value: formatTaka(billing.billed),
+      note: billing.billedPercent ? `${billing.billedPercent}% of the contract, before VAT` : "Posted invoices, before VAT",
+    },
+    { label: "Not billed yet", value: formatTaka(billing.unbilled), note: "Contract value less billed" },
+    {
+      label: "Retention held",
+      value: formatTaka(billing.retention),
+      note: retentionDue ? `Falls due ${formatDate(retentionDue)}` : "Due date needs commissioning date and defect liability",
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link href="/projects" className="text-sm text-slate-600 underline">
+            ← Projects
+          </Link>
+          <h1 className="mt-2 text-2xl font-semibold">
+            {project.code} {project.name}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {PROJECT_STATUS_LABELS[project.status]}
+            {project.customer && (
+              <>
+                {" · "}
+                {access === "all" ? (
+                  <Link href={`/customers/${project.customer.id}`} className="underline">
+                    {project.customer.name}
+                  </Link>
+                ) : (
+                  project.customer.name
+                )}
+              </>
+            )}
+          </p>
+        </div>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card) => (
+          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+            <p className="text-sm text-slate-500">{card.label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums">{card.value}</p>
+            <p className="mt-1 text-xs text-slate-500">{card.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <MilestonesEditor
+        key={JSON.stringify(milestones)}
+        projectId={project.id}
+        initial={milestones}
+        canEdit={canEdit && !closed}
+        canBill={canBill}
+      />
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Project details</h2>
+        <ProjectForm
+          canEdit={canEdit}
+          customers={options.customers}
+          managers={options.managers}
+          initial={{
+            id: project.id,
+            code: project.code,
+            name: project.name,
+            customerId: project.customerId ?? "",
+            type: project.type,
+            status: project.status,
+            capacityKw: plain(project.capacityKw),
+            capacityKwh: plain(project.capacityKwh),
+            district: project.district ?? "",
+            siteAddress: project.siteAddress ?? "",
+            contractValue: project.contractValue.toString(),
+            retentionPercent: project.retentionPercent ? formatPercent(parsePercent(project.retentionPercent.toString())) : "",
+            defectLiabilityMonths: project.defectLiabilityMonths?.toString() ?? "",
+            startDate: project.startDate ? fromDbDate(project.startDate) : "",
+            commissioningDate: project.commissioningDate ? fromDbDate(project.commissioningDate) : "",
+            managerId: project.managerId ?? "",
+            notes: project.notes ?? "",
+          }}
+        />
+      </section>
+    </div>
+  );
+}

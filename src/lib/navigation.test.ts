@@ -26,4 +26,6 @@ test("people see only the links their role can open", () => {
   assert.ok(labels(["AUDITOR"]).includes("Vouchers"));
   assert.ok(!labels(["PROJECT_MANAGER"]).includes("Vouchers"));
   assert.ok(labels([]).includes("Security"));
+  assert.ok(labels(["PROJECT_MANAGER"]).includes("Projects"));
+  assert.ok(!labels([]).includes("Projects"));
 });

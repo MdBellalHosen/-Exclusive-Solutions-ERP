@@ -104,7 +104,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <div className="sm:col-span-4">
               <dt className="text-slate-500">Project</dt>
               <dd className="font-medium">
-                {invoice.project.code} {invoice.project.name}
+                <Link href={`/projects/${invoice.projectId}`} className="hover:underline print:no-underline">
+                  {invoice.project.code} {invoice.project.name}
+                </Link>
+                {invoice.milestone && <span className="font-normal text-slate-600"> · milestone: {invoice.milestone.name}</span>}
               </dd>
             </div>
           )}
