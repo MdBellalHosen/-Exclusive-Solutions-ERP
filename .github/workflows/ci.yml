@@ -153,6 +153,9 @@ jobs:
           echo "8. The periods page lists the fiscal year"
           curl -s -b assistant.txt -o page.html -w "   /settings/periods: %{http_code}\n" http://localhost:3000/settings/periods
           grep -q 'Fiscal year' page.html
+
+          echo "9. Only an Admin can open Users & roles"
+          curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           echo "Login smoke test passed."
 
       - name: Server log

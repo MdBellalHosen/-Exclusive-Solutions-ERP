@@ -1,3 +1,5 @@
+import { can, canViewVouchers, type RoleName } from "./permissions.ts";
+
 export type NavItem = {
   label: string;
   href: string;
@@ -5,11 +7,15 @@ export type NavItem = {
   stage: string;
   /** False until the module's pages are built. */
   available: boolean;
+  /** Who sees the link; everyone when left out. Pages check permissions again on the server. */
+  show?: (roles: readonly RoleName[]) => boolean;
 };
+
+const booksReaders = (roles: readonly RoleName[]) => canViewVouchers(roles);
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Dashboard", href: "/", stage: "Week 1", available: true },
-  { label: "Vouchers", href: "/vouchers", stage: "Weeks 2–3", available: true },
+  { label: "Vouchers", href: "/vouchers", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Sales & receivables", href: "/sales", stage: "Weeks 4–5", available: false },
   { label: "Purchases & payables", href: "/purchases", stage: "Weeks 6–7", available: false },
   { label: "Cash & bank", href: "/banking", stage: "Week 8", available: false },
@@ -17,9 +23,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Projects", href: "/projects", stage: "Weeks 9–10", available: false },
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: false },
   { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: false },
-  { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true },
-  { label: "Periods", href: "/settings/periods", stage: "Weeks 2–3", available: true },
-  { label: "Users & roles", href: "/settings/users", stage: "Weeks 2–3", available: false },
+  { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true, show: booksReaders },
+  { label: "Periods", href: "/settings/periods", stage: "Weeks 2–3", available: true, show: booksReaders },
+  {
+    label: "Users & roles",
+    href: "/settings/users",
+    stage: "Weeks 2–3",
+    available: true,
+    show: (roles) => can(roles, "users.manage"),
+  },
   { label: "Security", href: "/settings/security", stage: "Week 1", available: true },
 ];
 
@@ -27,4 +39,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export function isActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The links a user with these roles sees in the sidebar. */
+export function navItemsFor(roles: readonly RoleName[]): NavItem[] {
+  return NAV_ITEMS.filter((item) => !item.show || item.show(roles));
 }

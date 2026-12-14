@@ -4,9 +4,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { NAV_ITEMS, isActive } from "@/lib/navigation";
+import { isActive, navItemsFor } from "@/lib/navigation";
+import type { RoleName } from "@/lib/permissions";
 
-export function Sidebar({ userName, roleLabel }: { userName: string; roleLabel: string }) {
+export function Sidebar({
+  userName,
+  roleLabel,
+  roles,
+}: {
+  userName: string;
+  roleLabel: string;
+  roles: RoleName[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -26,7 +35,7 @@ export function Sidebar({ userName, roleLabel }: { userName: string; roleLabel: 
       </div>
 
       <nav aria-label="Main" className="flex-1 space-y-1 p-3">
-        {NAV_ITEMS.map((item) => {
+        {navItemsFor(roles).map((item) => {
           if (!item.available) {
             return (
               <span

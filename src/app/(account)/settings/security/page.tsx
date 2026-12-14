@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requiresTwoFactor } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { ChangePasswordForm } from "./change-password-form";
 import { TwoFactorSetup } from "./two-factor-setup";
 
 export const metadata: Metadata = { title: "Security" };
@@ -26,6 +27,8 @@ export default async function SecurityPage() {
       )}
 
       <TwoFactorSetup enabled={user.twoFactorEnabled} required={required} />
+
+      <ChangePasswordForm />
     </div>
   );
 }
