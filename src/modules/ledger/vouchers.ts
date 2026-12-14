@@ -538,6 +538,25 @@ export async function reverseVoucher(
 
     const posted = await postInTransaction(tx, reversal, actor, { approved: false, allowInactive: true });
 
+    // A reversed receipt no longer settles its invoices: add matching negative settlements,
+    // so the history stays and the invoices are open again.
+    const allocations = await tx.allocation.findMany({ where: { voucherId: original.id } });
+    if (allocations.length) {
+      const negate = (value: { toString(): string }) => fromPaisa(-toPaisa(value.toString()));
+      await tx.allocation.createMany({
+        data: allocations.map((a) => ({
+          companyId,
+          voucherId: posted.id,
+          invoiceId: a.invoiceId,
+          billId: a.billId,
+          amount: negate(a.amount),
+          vdsAmount: negate(a.vdsAmount),
+          incomeTaxAmount: negate(a.incomeTaxAmount),
+          certificateNo: a.certificateNo,
+        })),
+      });
+    }
+
     await writeAudit(tx, {
       companyId,
       userId: actor.id,
