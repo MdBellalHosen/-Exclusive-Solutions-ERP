@@ -46,13 +46,38 @@ jobs:
       - name: Validate Prisma schema
         run: npx prisma validate
 
-      - name: Create tables in the test database
-        run: npx prisma db push --skip-generate
+      # Fails when schema.prisma changed without a migration, and prints the SQL that is missing.
+      - name: Check migrations match the schema
+        run: |
+          PGPASSWORD=erp createdb -h localhost -U erp shadow
+          set +e
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "postgresql://erp:erp@localhost:5432/shadow" \
+            --script --exit-code > missing-migration.sql
+          code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then
+            echo "::error::prisma/schema.prisma has changes with no migration. Run: npx prisma migrate dev --name <change>"
+            cat missing-migration.sql
+            exit 1
+          elif [ "$code" -ne 0 ]; then
+            cat missing-migration.sql
+            exit "$code"
+          fi
+          echo "Migrations match the schema."
+
+      - name: Apply migrations
+        run: npx prisma migrate deploy
 
       - name: Seed twice (the seed must be safe to re-run)
         run: |
           npx prisma db seed
           npx prisma db seed
+
+      - name: Ledger is insert-only
+        run: psql "postgresql://erp:erp@localhost:5432/exclusive_erp" -v ON_ERROR_STOP=1 -f prisma/tests/ledger-insert-only.sql
 
       - name: Lint
         run: npm run lint

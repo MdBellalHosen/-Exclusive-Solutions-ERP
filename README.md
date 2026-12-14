@@ -100,7 +100,7 @@ docs/           PRD and design notes
 These rules keep the books correct. Every pull request must follow them.
 
 1. Only the ledger module's `postVoucher()` writes ledger entries. Other modules call it.
-2. Ledger entries are insert-only. A mistake is corrected with a reversal voucher, never an edit or delete.
+2. Ledger entries are insert-only. A mistake is corrected with a reversal voucher, never an edit or delete. A database trigger refuses any UPDATE, DELETE or TRUNCATE on `ledger_entries`.
 3. A voucher posts only when total debit equals total credit.
 4. Money is stored as `NUMERIC(18,2)` and calculated with the helpers in `src/lib`, never with JavaScript floating-point numbers.
 5. Tax rates come from the `tax_rates` table with effective dates. No rate is written into code.
@@ -112,6 +112,14 @@ These rules keep the books correct. Every pull request must follow them.
 - Branch names: `feat/...` for features, `fix/...` for bug fixes, `chore/...` for setup and tooling, `docs/...` for documentation.
 - When one pull request depends on another, its description says so. Merge them in the order given.
 - GitHub Actions runs lint, type check, tests, Prisma validation and a production build on every pull request.
+
+## Database changes
+
+1. Edit `prisma/schema.prisma`.
+2. Run `npx prisma migrate dev --name short-description` to create a migration in `prisma/migrations/`.
+3. Commit the schema and the new migration folder together.
+
+CI fails when the schema changed without a migration and prints the SQL that is missing. Never edit a migration that is already on `main`; add a new one.
 
 ## Deployment (planned)
 
