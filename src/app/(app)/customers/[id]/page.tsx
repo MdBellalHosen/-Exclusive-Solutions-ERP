@@ -90,6 +90,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                 <th className="px-4 py-2">Due</th>
                 <th className="px-4 py-2 text-right">Billed</th>
                 <th className="px-4 py-2 text-right">Open</th>
+                <th className="px-4 py-2 text-right">Retention to collect</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -104,6 +105,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <td className="px-4 py-2 tabular-nums">{invoice.dueDate ? formatDate(fromDbDate(invoice.dueDate)) : ""}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatTaka(invoice.receivable)}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{formatTaka(invoice.outstanding)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums text-slate-600">
+                    {Number(invoice.retentionOpen) > 0 ? formatTaka(invoice.retentionOpen) : ""}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -111,11 +115,13 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      {canPost && Number(balances.advances) > 0 && open.length > 0 && (
+      {canPost && Number(balances.advances) > 0 && open.some((invoice) => Number(invoice.outstanding) > 0) && (
         <ApplyAdvanceForm
           customerId={customer.id}
           today={toBusinessDate()}
-          invoices={open.map((invoice) => ({ id: invoice.id, number: invoice.number, outstanding: invoice.outstanding }))}
+          invoices={open
+            .filter((invoice) => Number(invoice.outstanding) > 0)
+            .map((invoice) => ({ id: invoice.id, number: invoice.number, outstanding: invoice.outstanding }))}
         />
       )}
 

@@ -3,6 +3,8 @@
 export type ReceiptFormAllocation = {
   invoiceId: string;
   amount: string;
+  /** Retention collected on the invoice. */
+  retention: string;
   vds: string;
   ait: string;
   certificateNo: string;
@@ -42,12 +44,13 @@ export function parseReceiptPayload(raw: unknown): { ok: true; value: ReceiptFor
     const allocation = {
       invoiceId: text(row.invoiceId),
       amount: text(row.amount),
+      retention: text(row.retention),
       vds: text(row.vds),
       ait: text(row.ait),
       certificateNo: text(row.certificateNo),
     };
     // Rows left empty are invoices this receipt does not touch.
-    if (!allocation.invoiceId || (!allocation.amount && !allocation.vds && !allocation.ait)) continue;
+    if (!allocation.invoiceId || (!allocation.amount && !allocation.retention && !allocation.vds && !allocation.ait)) continue;
     allocations.push(allocation);
   }
 

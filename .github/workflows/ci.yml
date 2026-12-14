@@ -170,9 +170,10 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /receipts: %{http_code}\n" http://localhost:3000/receipts
           grep -q 'No receipts yet' page.html
 
-          echo "12. Receivables aging opens"
+          echo "12. Receivables aging and retention open"
           curl -s -b assistant.txt -o page.html -w "   /receivables: %{http_code}\n" http://localhost:3000/receivables
           grep -q 'No customer owes anything' page.html
+          grep -q 'No retention is held' page.html
 
           echo "13. Projects list and form open"
           curl -s -b assistant.txt -o page.html -w "   /projects: %{http_code}\n" http://localhost:3000/projects
