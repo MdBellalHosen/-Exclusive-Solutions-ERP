@@ -149,6 +149,10 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /settings/accounts: %{http_code}\n" http://localhost:3000/settings/accounts
           grep -q 'Accounts receivable' page.html
           ! grep -q 'Add an account' page.html
+
+          echo "8. The periods page lists the fiscal year"
+          curl -s -b assistant.txt -o page.html -w "   /settings/periods: %{http_code}\n" http://localhost:3000/settings/periods
+          grep -q 'Fiscal year' page.html
           echo "Login smoke test passed."
 
       - name: Server log

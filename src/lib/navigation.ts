@@ -18,6 +18,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: false },
   { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: false },
   { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true },
+  { label: "Periods", href: "/settings/periods", stage: "Weeks 2–3", available: true },
   { label: "Users & roles", href: "/settings/users", stage: "Weeks 2–3", available: false },
   { label: "Security", href: "/settings/security", stage: "Week 1", available: true },
 ];
