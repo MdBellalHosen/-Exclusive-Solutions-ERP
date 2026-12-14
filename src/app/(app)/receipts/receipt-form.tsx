@@ -5,7 +5,15 @@ import type { ReceiptFormAllocation } from "@/lib/receipt-form";
 import { formatTaka, fromPaisa, toPaisa } from "@/lib/money";
 import { recordReceiptAction } from "./actions";
 
-export type OpenInvoiceRow = { id: string; number: string; date: string; dueDate: string; outstanding: string };
+export type OpenInvoiceRow = {
+  id: string;
+  number: string;
+  date: string;
+  dueDate: string;
+  outstanding: string;
+  /** Retention held on the invoice that is still to collect. */
+  retentionOpen: string;
+};
 
 const field =
   "block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
@@ -40,20 +48,21 @@ export function ReceiptForm({
     narration: "",
   });
   const [rows, setRows] = useState<ReceiptFormAllocation[]>(
-    invoices.map((invoice) => ({ invoiceId: invoice.id, amount: "", vds: "", ait: "", certificateNo: "" })),
+    invoices.map((invoice) => ({ invoiceId: invoice.id, amount: "", retention: "", vds: "", ait: "", certificateNo: "" })),
   );
   const showTax = withholds.vat || withholds.incomeTax;
+  const showRetention = invoices.some((invoice) => paisa(invoice.retentionOpen) > 0n);
 
-  const settled = rows.reduce((sum, row) => sum + paisa(row.amount), 0n);
+  const settled = rows.reduce((sum, row) => sum + paisa(row.amount) + paisa(row.retention), 0n);
   const tax = rows.reduce((sum, row) => sum + paisa(row.vds) + paisa(row.ait), 0n);
   const advance = paisa(header.amountReceived) + tax - settled;
 
   const update = (invoiceId: string, change: Partial<ReceiptFormAllocation>) =>
     setRows((current) => current.map((row) => (row.invoiceId === invoiceId ? { ...row, ...change } : row)));
 
-  /** Spreads the money received over the oldest invoices first. */
+  /** Spreads the money received, after any retention collected, over the oldest invoices first. */
   function fillOldestFirst() {
-    let left = paisa(header.amountReceived);
+    let left = paisa(header.amountReceived) - rows.reduce((sum, row) => sum + paisa(row.retention), 0n);
     setRows((current) =>
       current.map((row, i) => {
         const open = paisa(invoices[i].outstanding);
@@ -122,6 +131,7 @@ export function ReceiptForm({
                 <th className="px-3 py-2">Due</th>
                 <th className="px-3 py-2 text-right">Open ৳</th>
                 <th className="w-36 px-3 py-2 text-right">Settles ৳</th>
+                {showRetention && <th className="w-40 px-3 py-2 text-right">Retention ৳</th>}
                 {showTax && <th className="w-32 px-3 py-2 text-right">VDS withheld ৳</th>}
                 {showTax && <th className="w-32 px-3 py-2 text-right">AIT withheld ৳</th>}
                 {showTax && <th className="w-40 px-3 py-2">Certificate no.</th>}
@@ -146,6 +156,25 @@ export function ReceiptForm({
                         </button>
                       </div>
                     </td>
+                    {showRetention && (
+                      <td className="px-3 py-2">
+                        {paisa(invoice.retentionOpen) > 0n ? (
+                          <div className="flex items-center gap-1">
+                            <input
+                              aria-label={`${invoice.number} retention collected`}
+                              inputMode="decimal"
+                              value={row.retention}
+                              placeholder={formatTaka(invoice.retentionOpen, { symbol: false })}
+                              onChange={(e) => update(invoice.id, { retention: e.target.value })}
+                              className={`${field} text-right`}
+                            />
+                            <button type="button" title="Collect all retention" onClick={() => update(invoice.id, { retention: invoice.retentionOpen })} className="text-xs text-brand-700">
+                              All
+                            </button>
+                          </div>
+                        ) : null}
+                      </td>
+                    )}
                     {showTax && (
                       <td className="px-3 py-2">
                         <input aria-label={`${invoice.number} VDS`} inputMode="decimal" value={row.vds} onChange={(e) => update(invoice.id, { vds: e.target.value })} className={`${field} text-right`} disabled={!withholds.vat} />

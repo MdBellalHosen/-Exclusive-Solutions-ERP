@@ -155,6 +155,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
                   "Invoice"
                 )}
                 : {formatTaka(a.amount.toString())}
+                {Number(a.retentionAmount) !== 0 && ` · retention ${formatTaka(a.retentionAmount.toString())}`}
                 {Number(a.vdsAmount) !== 0 && ` · VDS ${formatTaka(a.vdsAmount.toString())}`}
                 {Number(a.incomeTaxAmount) !== 0 && ` · AIT ${formatTaka(a.incomeTaxAmount.toString())}`}
                 {a.certificateNo && ` · certificate ${a.certificateNo}`}

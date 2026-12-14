@@ -8,6 +8,7 @@
  *   Dr 1420 VDS claimable          VAT withheld (Mushak 6.6 certificate)
  *   Dr 1430 AIT claimable          income tax withheld
  *   Cr 1210 Accounts receivable    amount settled, per invoice
+ *   Cr 1220 Retention receivable   retention collected, per invoice (PRD AR-6)
  *   Cr 2110 Customer advances      anything left over, kept for later invoices
  */
 import { fromDbDate } from "../../lib/dates.ts";
@@ -18,12 +19,14 @@ import { LedgerError } from "../ledger/errors.ts";
 import { systemAccounts, type SystemAccount } from "../ledger/system-accounts.ts";
 import type { Actor, Db, Tx, VoucherLineInput } from "../ledger/types.ts";
 import { createAndPostVoucherInTx } from "../ledger/vouchers.ts";
-import { customerBalances, settledByInvoice } from "./receivables.ts";
+import { customerBalances, retentionCollectedByInvoice, settledByInvoice } from "./receivables.ts";
 
 export type AllocationInput = {
   invoiceId: string;
-  /** How much of the invoice this settles, including any tax withheld. */
+  /** How much of the invoice's receivable this settles, including any tax withheld. */
   amount: string;
+  /** Retention collected on the invoice, usually after the defect liability period. */
+  retention?: string | null;
   vds?: string | null;
   ait?: string | null;
   certificateNo?: string | null;
@@ -67,7 +70,10 @@ async function checkAllocations(tx: Tx, companyId: string, customerId: string, a
 
   const invoices = await tx.invoice.findMany({ where: { id: { in: ids }, companyId } });
   const byId = new Map(invoices.map((invoice) => [invoice.id, invoice]));
-  const settled = await settledByInvoice(tx, ids);
+  const [settled, retentionCollected] = await Promise.all([
+    settledByInvoice(tx, ids),
+    retentionCollectedByInvoice(tx, ids),
+  ]);
 
   return allocations.map((allocation) => {
     const invoice = byId.get(allocation.invoiceId);
@@ -76,20 +82,31 @@ async function checkAllocations(tx: Tx, companyId: string, customerId: string, a
     }
     const label = invoice.number;
     const amount = paisa(allocation.amount, `${label}: amount`);
+    const retention = paisa(allocation.retention, `${label}: retention`);
     const vds = paisa(allocation.vds, `${label}: VDS`);
     const ait = paisa(allocation.ait, `${label}: AIT`);
-    if (amount === 0n) throw new LedgerError("INVALID_INPUT", `${label}: enter the amount it settles, or leave it out.`);
-    if (vds + ait > amount) {
+    if (amount + retention === 0n) {
+      throw new LedgerError("INVALID_INPUT", `${label}: enter the amount it settles, or leave it out.`);
+    }
+    if (vds + ait > amount + retention) {
       throw new LedgerError("INVALID_INPUT", `${label}: tax withheld cannot be more than the amount settled.`);
     }
-    const open =
-      toPaisa(invoice.total.toString()) - toPaisa(invoice.retentionAmount.toString()) - (settled.get(invoice.id) ?? 0n);
+    const held = toPaisa(invoice.retentionAmount.toString());
+    const open = toPaisa(invoice.total.toString()) - held - (settled.get(invoice.id) ?? 0n);
     if (amount > open) {
-      throw new LedgerError("INVALID_INPUT", `${label} has only ${fromPaisa(open)} left to collect.`);
+      throw new LedgerError("INVALID_INPUT", `${label} has only ${fromPaisa(open > 0n ? open : 0n)} left to collect.`);
+    }
+    const retentionOpen = held - (retentionCollected.get(invoice.id) ?? 0n);
+    if (retention > retentionOpen) {
+      throw new LedgerError(
+        "INVALID_INPUT",
+        `${label} has only ${fromPaisa(retentionOpen > 0n ? retentionOpen : 0n)} of retention left to collect.`,
+      );
     }
     return {
       invoice,
       amount,
+      retention,
       vds,
       ait,
       certificateNo: allocation.certificateNo?.trim() || null,
@@ -118,7 +135,7 @@ export async function recordReceipt(
     }
 
     const allocations = await checkAllocations(tx, input.companyId, customer.id, input.allocations);
-    const settled = allocations.reduce((sum, a) => sum + a.amount, 0n);
+    const settled = allocations.reduce((sum, a) => sum + a.amount + a.retention, 0n);
     const vds = allocations.reduce((sum, a) => sum + a.vds, 0n);
     const ait = allocations.reduce((sum, a) => sum + a.ait, 0n);
     const advance = received + vds + ait - settled;
@@ -130,6 +147,7 @@ export async function recordReceipt(
     }
 
     const keys: SystemAccount[] = ["receivable"];
+    if (allocations.some((a) => a.retention > 0n)) keys.push("retention");
     if (vds > 0n) keys.push("vdsClaimable");
     if (ait > 0n) keys.push("aitClaimable");
     if (advance > 0n) keys.push("customerAdvances");
@@ -140,13 +158,24 @@ export async function recordReceipt(
     if (vds > 0n) lines.push({ accountId: accounts.vdsClaimable, debit: fromPaisa(vds), partyId: party, narration: "VAT deducted at source" });
     if (ait > 0n) lines.push({ accountId: accounts.aitClaimable, debit: fromPaisa(ait), partyId: party, narration: "Income tax deducted at source" });
     for (const a of allocations) {
-      lines.push({
-        accountId: accounts.receivable,
-        credit: fromPaisa(a.amount),
-        partyId: party,
-        projectId: a.invoice.projectId,
-        narration: a.invoice.number,
-      });
+      if (a.amount > 0n) {
+        lines.push({
+          accountId: accounts.receivable,
+          credit: fromPaisa(a.amount),
+          partyId: party,
+          projectId: a.invoice.projectId,
+          narration: a.invoice.number,
+        });
+      }
+      if (a.retention > 0n) {
+        lines.push({
+          accountId: accounts.retention,
+          credit: fromPaisa(a.retention),
+          partyId: party,
+          projectId: a.invoice.projectId,
+          narration: `${a.invoice.number} retention`,
+        });
+      }
     }
     if (advance > 0n) {
       lines.push({ accountId: accounts.customerAdvances, credit: fromPaisa(advance), partyId: party, narration: "Advance" });
@@ -175,6 +204,7 @@ export async function recordReceipt(
           voucherId: voucher.id,
           invoiceId: a.invoice.id,
           amount: fromPaisa(a.amount),
+          retentionAmount: fromPaisa(a.retention),
           vdsAmount: fromPaisa(a.vds),
           incomeTaxAmount: fromPaisa(a.ait),
           certificateNo: a.certificateNo,

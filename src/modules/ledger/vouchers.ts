@@ -550,6 +550,7 @@ export async function reverseVoucher(
           invoiceId: a.invoiceId,
           billId: a.billId,
           amount: negate(a.amount),
+          retentionAmount: negate(a.retentionAmount),
           vdsAmount: negate(a.vdsAmount),
           incomeTaxAmount: negate(a.incomeTaxAmount),
           certificateNo: a.certificateNo,

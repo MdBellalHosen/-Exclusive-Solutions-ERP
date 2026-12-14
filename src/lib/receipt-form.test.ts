@@ -13,7 +13,8 @@ test("the receipt form keeps only the invoices it settles", () => {
       narration: "",
       allocations: [
         { invoiceId: "i1", amount: "115000", vds: "11500", ait: "2300", certificateNo: " M66-1 " },
-        { invoiceId: "i2", amount: "", vds: "", ait: "", certificateNo: "" },
+        { invoiceId: "i2", amount: "", retention: "", vds: "", ait: "", certificateNo: "" },
+        { invoiceId: "i3", amount: "", retention: "6000", vds: "", ait: "", certificateNo: "" },
       ],
     }),
   );
@@ -21,7 +22,8 @@ test("the receipt form keeps only the invoices it settles", () => {
   if (!result.ok) return;
   assert.equal(result.value.amountReceived, "1,01,200");
   assert.deepEqual(result.value.allocations, [
-    { invoiceId: "i1", amount: "115000", vds: "11500", ait: "2300", certificateNo: "M66-1" },
+    { invoiceId: "i1", amount: "115000", retention: "", vds: "11500", ait: "2300", certificateNo: "M66-1" },
+    { invoiceId: "i3", amount: "", retention: "6000", vds: "", ait: "", certificateNo: "" },
   ]);
 });
 

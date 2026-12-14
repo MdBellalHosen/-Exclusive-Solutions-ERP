@@ -94,6 +94,7 @@ async function CustomerReceipt({
         date: formatDate(fromDbDate(invoice.date)),
         dueDate: invoice.dueDate ? formatDate(fromDbDate(invoice.dueDate)) : "",
         outstanding: invoice.outstanding,
+        retentionOpen: invoice.retentionOpen,
       }))}
     />
   );

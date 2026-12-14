@@ -813,6 +813,8 @@ model Allocation {
   vdsAmount       Decimal  @default(0) @map("vds_amount") @db.Decimal(18, 2)
   /// AIT withheld by a customer, or TDS withheld from a supplier.
   incomeTaxAmount Decimal  @default(0) @map("income_tax_amount") @db.Decimal(18, 2)
+  /// Retention collected on the invoice (credited to retention receivable, not accounts receivable).
+  retentionAmount Decimal  @default(0) @map("retention_amount") @db.Decimal(18, 2)
   certificateNo   String?  @map("certificate_no")
   createdAt       DateTime @default(now()) @map("created_at")
 
