@@ -13,11 +13,12 @@ import {
   type AccountNode,
   type AccountTypeName,
 } from "../src/lib/chart-of-accounts.ts";
+import { DEFAULT_COMPANY_ID } from "../src/lib/company.ts";
 import { fiscalPeriods, fiscalYearFor, toBusinessDate } from "../src/lib/fiscal-year.ts";
 
 const prisma = new PrismaClient();
 
-const COMPANY_ID = "company_exclusive_solutions";
+const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 /**
  * Starting tax rates. Confirm each with the company's VAT consultant before go-live;

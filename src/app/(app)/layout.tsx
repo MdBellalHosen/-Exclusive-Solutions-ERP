@@ -1,21 +1,18 @@
-import { Sidebar } from "@/components/sidebar";
+import { redirect } from "next/navigation";
+import { AppShell } from "@/components/app-shell";
+import { requiresTwoFactor } from "@/lib/permissions";
+import { requireUser } from "@/lib/session";
 
-export default function AppLayout({
+// Every page here needs a signed-in user; Admins and Accountants also need 2FA on.
+export default async function AppLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return (
-    <div className="flex min-h-screen">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-          <p className="text-sm font-semibold">Exclusive Solutions ERP</p>
-        </header>
-        <main className="flex-1">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</div>
-        </main>
-      </div>
-    </div>
-  );
+  const user = await requireUser();
+  if (requiresTwoFactor(user.roles) && !user.twoFactorEnabled) {
+    redirect("/settings/security?required=1");
+  }
+
+  return <AppShell user={user}>{children}</AppShell>;
 }

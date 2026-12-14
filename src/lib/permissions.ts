@@ -1,0 +1,127 @@
+/**
+ * Roles and what each may do (PRD: "Roles and permissions").
+ * Every server action and page checks these; hiding a button is never enough.
+ */
+import { formatTaka, toPaisa, type AmountInput } from "./money.ts";
+
+/** Matches the Role enum in prisma/schema.prisma. */
+export const ROLES = [
+  "ADMIN",
+  "ACCOUNTANT",
+  "ACCOUNTS_ASSISTANT",
+  "PROJECT_MANAGER",
+  "AUDITOR",
+] as const;
+
+export type RoleName = (typeof ROLES)[number];
+
+export const ROLE_LABELS: Record<RoleName, string> = {
+  ADMIN: "Admin",
+  ACCOUNTANT: "Accountant",
+  ACCOUNTS_ASSISTANT: "Accounts assistant",
+  PROJECT_MANAGER: "Project manager",
+  AUDITOR: "Auditor",
+};
+
+export const PERMISSIONS = [
+  /** Create and edit drafts of vouchers, invoices and bills. */
+  "documents.draft",
+  /** Post vouchers, invoices and bills to the ledger. */
+  "documents.post",
+  /** Approve vouchers above the approval limit. */
+  "vouchers.approveAboveLimit",
+  "attachments.upload",
+  "banking.view",
+  "banking.reconcile",
+  "expenses.submit",
+  /** First-level review of claims on the reviewer's own projects. */
+  "expenses.reviewOwnProjects",
+  "expenses.approve",
+  "projects.viewOwn",
+  "projects.viewAll",
+  "reports.view",
+  "reports.export",
+  "periods.lock",
+  "users.manage",
+  "settings.manage",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ROLE_PERMISSIONS: Record<RoleName, readonly Permission[]> = {
+  ADMIN: PERMISSIONS,
+  ACCOUNTANT: [
+    "documents.draft",
+    "documents.post",
+    "attachments.upload",
+    "banking.view",
+    "banking.reconcile",
+    "expenses.submit",
+    "expenses.approve",
+    "projects.viewAll",
+    "reports.view",
+    "reports.export",
+  ],
+  ACCOUNTS_ASSISTANT: ["documents.draft", "attachments.upload", "expenses.submit"],
+  PROJECT_MANAGER: [
+    "attachments.upload",
+    "expenses.submit",
+    "expenses.reviewOwnProjects",
+    "projects.viewOwn",
+  ],
+  AUDITOR: ["banking.view", "projects.viewAll", "reports.view", "reports.export"],
+};
+
+export function isRole(value: string): value is RoleName {
+  return (ROLES as readonly string[]).includes(value);
+}
+
+/** All permissions granted by any of the given roles. */
+export function permissionsFor(roles: readonly RoleName[]): Set<Permission> {
+  return new Set(roles.flatMap((role) => ROLE_PERMISSIONS[role]));
+}
+
+export function can(roles: readonly RoleName[], permission: Permission): boolean {
+  return roles.some((role) => ROLE_PERMISSIONS[role].includes(permission));
+}
+
+/** Roles that must use an authenticator app (PRD: 2FA for Admin and Accountant). */
+export const TWO_FACTOR_REQUIRED_ROLES: readonly RoleName[] = ["ADMIN", "ACCOUNTANT"];
+
+export function requiresTwoFactor(roles: readonly RoleName[]): boolean {
+  return roles.some((role) => TWO_FACTOR_REQUIRED_ROLES.includes(role));
+}
+
+/** Payment vouchers above this need Admin approval (PRD; configurable later in settings). */
+export const DEFAULT_APPROVAL_LIMIT = "50000";
+
+export type ApprovalCheck = { allowed: true } | { allowed: false; reason: string };
+
+/**
+ * Whether a user may approve and post a voucher:
+ * nobody approves their own voucher, posting needs the right role,
+ * and amounts above the limit need an Admin.
+ */
+export function canApproveVoucher(input: {
+  approverId: string;
+  approverRoles: readonly RoleName[];
+  createdById: string;
+  amount: AmountInput;
+  limit?: AmountInput;
+}): ApprovalCheck {
+  const { approverId, approverRoles, createdById, amount, limit = DEFAULT_APPROVAL_LIMIT } = input;
+
+  if (approverId === createdById) {
+    return { allowed: false, reason: "You cannot approve a voucher you created." };
+  }
+  if (!can(approverRoles, "documents.post")) {
+    return { allowed: false, reason: "Your role cannot post vouchers." };
+  }
+  if (toPaisa(amount) > toPaisa(limit) && !can(approverRoles, "vouchers.approveAboveLimit")) {
+    return {
+      allowed: false,
+      reason: `Vouchers above ${formatTaka(limit)} need Admin approval.`,
+    };
+  }
+  return { allowed: true };
+}

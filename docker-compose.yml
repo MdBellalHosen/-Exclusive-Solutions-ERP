@@ -28,6 +28,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-erp}:${POSTGRES_PASSWORD:-change_me_dev_password}@db:5432/${POSTGRES_DB:-exclusive_erp}?schema=public
       APP_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

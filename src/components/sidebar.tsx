@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
 import { NAV_ITEMS, isActive } from "@/lib/navigation";
 
-export function Sidebar() {
+export function Sidebar({ userName, roleLabel }: { userName: string; roleLabel: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
@@ -47,6 +58,19 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      <div className="border-t border-slate-200 px-5 py-4">
+        <p className="truncate text-sm font-medium text-slate-900">{userName}</p>
+        <p className="truncate text-xs text-slate-500">{roleLabel}</p>
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={signingOut}
+          className="mt-3 text-sm text-slate-600 underline hover:text-slate-900 disabled:opacity-60"
+        >
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
+      </div>
     </aside>
   );
 }

@@ -1,0 +1,24 @@
+import { Sidebar } from "@/components/sidebar";
+import { ROLE_LABELS } from "@/lib/permissions";
+import type { CurrentUser } from "@/lib/session";
+
+export function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
+  const roleLabel = user.roles.map((role) => ROLE_LABELS[role]).join(", ") || "No role yet";
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar userName={user.name} roleLabel={roleLabel} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+          <p className="text-sm font-semibold">Exclusive Solutions ERP</p>
+          <p className="text-xs text-slate-500">
+            {user.name} · {roleLabel}
+          </p>
+        </header>
+        <main className="flex-1">
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
