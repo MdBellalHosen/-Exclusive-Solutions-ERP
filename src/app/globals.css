@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  /* Placeholder brand colours: replace with the Exclusive Solutions logo colours. */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+
+  /* Latin text uses Inter; Bangla text falls back to Noto Sans Bengali. */
+  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+}
