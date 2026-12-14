@@ -12,6 +12,8 @@ export const SYSTEM_ACCOUNT_CODES = {
   aitClaimable: "1430",
   customerAdvances: "2110",
   outputVat: "2210",
+  payable: "2100",
+  inputVat: "1410",
 } as const;
 
 export type SystemAccount = keyof typeof SYSTEM_ACCOUNT_CODES;

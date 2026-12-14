@@ -1,0 +1,178 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { formatDate, fromDbDate } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { formatTaka } from "@/lib/money";
+import { can, canViewVouchers } from "@/lib/permissions";
+import { requireUser } from "@/lib/session";
+import { getBill, inputVatClaimable } from "@/modules/purchases/bills";
+import { BillActions } from "./bill-actions";
+
+export const metadata: Metadata = { title: "Bill" };
+
+const money = (value: { toString(): string }) => formatTaka(value.toString(), { symbol: false });
+
+export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  if (!canViewVouchers(user.roles)) redirect("/?denied=1");
+  const { id } = await params;
+  const bill = await getBill(prisma, DEFAULT_COMPANY_ID, id);
+  if (!bill) notFound();
+
+  const posted = bill.status === "POSTED";
+  const foreign = bill.currency !== "BDT";
+  const claimable = inputVatClaimable(bill.supplier, bill.supplierInvoiceNo);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <Link href="/bills" className="text-sm text-slate-600 underline">
+          ← Bills
+        </Link>
+        {bill.voucher && (
+          <Link href={`/vouchers/${bill.voucher.id}`} className="text-sm text-slate-600 underline">
+            Purchase voucher {bill.voucher.number}
+          </Link>
+        )}
+      </div>
+
+      {!posted && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {bill.status === "DRAFT" ? "Draft: not in the books until it is posted." : "Cancelled: this bill was never posted."}
+        </p>
+      )}
+
+      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-semibold">Purchase bill {posted ? bill.number : "(draft)"}</h1>
+            <p className="text-sm text-slate-600">{bill.company.name}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+            <dt className="text-slate-500">Bill date</dt>
+            <dd className="tabular-nums">{formatDate(fromDbDate(bill.date))}</dd>
+            <dt className="text-slate-500">Due date</dt>
+            <dd className="tabular-nums">{bill.dueDate ? formatDate(fromDbDate(bill.dueDate)) : "None"}</dd>
+            {foreign && (
+              <>
+                <dt className="text-slate-500">Exchange rate</dt>
+                <dd className="tabular-nums">
+                  ৳{Number(bill.fxRate.toString())} per {bill.currency}
+                </dd>
+              </>
+            )}
+          </dl>
+        </header>
+
+        <div className="grid gap-4 text-sm sm:grid-cols-2">
+          <section>
+            <h2 className="text-xs font-semibold uppercase text-slate-500">Supplier</h2>
+            <p className="font-medium">
+              <Link href={`/suppliers/${bill.supplier.id}`} className="hover:underline print:no-underline">
+                {bill.supplier.name}
+              </Link>
+            </p>
+            <p className="whitespace-pre-line text-slate-700">{bill.supplier.address}</p>
+            {!bill.supplier.isForeign && <p>BIN: {bill.supplier.bin ?? "None"}</p>}
+          </section>
+          <section>
+            <h2 className="text-xs font-semibold uppercase text-slate-500">{foreign ? "Their invoice" : "Their Mushak 6.3"}</h2>
+            <p className="font-medium">{bill.supplierInvoiceNo ?? "Not entered"}</p>
+            {!foreign && (
+              <p className={claimable ? "text-green-700" : "text-amber-800"}>
+                {claimable ? "Input VAT claimed" : "VAT added to the cost (no BIN or Mushak 6.3 number)"}
+              </p>
+            )}
+            {bill.project && (
+              <p className="mt-1">
+                Project:{" "}
+                <Link href={`/projects/${bill.project.id}`} className="hover:underline">
+                  {bill.project.code} {bill.project.name}
+                </Link>
+              </p>
+            )}
+          </section>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-sm">
+            <thead>
+              <tr className="border-y border-slate-300 bg-slate-50 text-left text-xs text-slate-600">
+                <th className="px-2 py-2">Sl.</th>
+                <th className="px-2 py-2">Description</th>
+                <th className="px-2 py-2">Account</th>
+                <th className="px-2 py-2 text-right">Qty</th>
+                <th className="px-2 py-2 text-right">Unit price {foreign ? bill.currency : "৳"}</th>
+                {!foreign && <th className="px-2 py-2 text-right">VAT ৳</th>}
+                <th className="px-2 py-2 text-right">Total {foreign ? bill.currency : "৳"}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {bill.lines.map((line) => (
+                <tr key={line.id}>
+                  <td className="px-2 py-2 tabular-nums">{line.lineNo}</td>
+                  <td className="px-2 py-2">
+                    {line.description}
+                    {line.project && <span className="text-xs text-slate-500"> · {line.project.code}</span>}
+                  </td>
+                  <td className="px-2 py-2 text-slate-600">
+                    {line.expenseAccount.code} {line.expenseAccount.name}
+                  </td>
+                  <td className="px-2 py-2 text-right tabular-nums">{Number(line.quantity.toString())}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{money(line.unitPrice)}</td>
+                  {!foreign && (
+                    <td className="px-2 py-2 text-right tabular-nums">
+                      {money(line.vatAmount)}
+                      {line.vatRate && <span className="block text-xs text-slate-500">{Number(line.vatRate.rate.toString())}%</span>}
+                    </td>
+                  )}
+                  <td className="px-2 py-2 text-right tabular-nums">{money(line.lineTotal)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t border-slate-300 text-sm">
+              {foreign && bill.foreignTotal && (
+                <tr>
+                  <td colSpan={5} className="px-2 py-1 text-right text-slate-500">
+                    Total in {bill.currency}
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums">{money(bill.foreignTotal)}</td>
+                </tr>
+              )}
+              <tr>
+                <td colSpan={foreign ? 5 : 6} className="px-2 py-1 text-right text-slate-500">
+                  Value ৳
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{money(bill.subtotal)}</td>
+              </tr>
+              {!foreign && (
+                <tr>
+                  <td colSpan={6} className="px-2 py-1 text-right text-slate-500">
+                    VAT ৳
+                  </td>
+                  <td className="px-2 py-1 text-right tabular-nums">{money(bill.vatTotal)}</td>
+                </tr>
+              )}
+              <tr className="font-semibold">
+                <td colSpan={foreign ? 5 : 6} className="px-2 py-1 text-right">
+                  Payable ৳
+                </td>
+                <td className="px-2 py-1 text-right tabular-nums">{money(bill.total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        {bill.notes && <p className="text-sm text-slate-600">{bill.notes}</p>}
+        <p className="text-xs text-slate-500">Entered by {bill.createdBy.name}.</p>
+      </article>
+
+      <BillActions
+        id={bill.id}
+        canEdit={bill.status === "DRAFT" && can(user.roles, "documents.draft")}
+        canPost={bill.status === "DRAFT" && can(user.roles, "documents.post")}
+      />
+    </div>
+  );
+}

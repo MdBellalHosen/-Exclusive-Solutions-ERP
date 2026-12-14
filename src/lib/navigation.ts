@@ -29,7 +29,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     show: (roles) => projectAccess(roles) !== "none",
   },
   { label: "Suppliers", href: "/suppliers", stage: "Weeks 6–7", available: true, show: booksReaders },
-  { label: "Bills & payments", href: "/bills", stage: "Weeks 6–7", available: false },
+  { label: "Bills", href: "/bills", stage: "Weeks 6–7", available: true, show: booksReaders },
   { label: "Cash & bank", href: "/banking", stage: "Week 8", available: false },
   { label: "Expenses", href: "/expenses", stage: "Week 8", available: false },
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: false },

@@ -29,6 +29,9 @@ type CleanLine = {
   partyId: string | null;
   projectId: string | null;
   narration: string | null;
+  currency?: string;
+  fxRate?: string;
+  foreignAmount?: string | null;
 };
 
 type VoucherWithLines = Voucher & { lines: VoucherLine[] };
@@ -52,6 +55,9 @@ function cleanLines(lines: readonly VoucherLineInput[]): CleanLine[] {
     partyId: clean(line.partyId),
     projectId: clean(line.projectId),
     narration: clean(line.narration),
+    ...(line.currency && line.currency !== "BDT"
+      ? { currency: line.currency, fxRate: line.fxRate ?? "1", foreignAmount: line.foreignAmount ?? null }
+      : {}),
   }));
 }
 

@@ -18,6 +18,10 @@ export type VoucherLineInput = {
   partyId?: string | null;
   projectId?: string | null;
   narration?: string | null;
+  /** For a line in a foreign currency (a foreign supplier's payable): the currency, BDT per unit and the foreign amount. */
+  currency?: string | null;
+  fxRate?: string | null;
+  foreignAmount?: string | null;
 };
 
 export type VoucherInput = {
