@@ -32,3 +32,10 @@ export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
 };
 
 export const ACCOUNT_TYPE_ORDER = ["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"] as const;
+
+export const CUSTOMER_TYPE_LABELS: Record<string, string> = {
+  RESIDENTIAL: "Residential",
+  COMMERCIAL: "Commercial",
+  INDUSTRIAL: "Industrial",
+  GOVERNMENT: "Government / utility",
+};
