@@ -14,6 +14,12 @@ export const SYSTEM_ACCOUNT_CODES = {
   outputVat: "2210",
   payable: "2100",
   inputVat: "1410",
+  supplierAdvances: "1310",
+  lcMargin: "1320",
+  vdsPayable: "2220",
+  tdsPayable: "2230",
+  fxGain: "4910",
+  fxLoss: "6910",
 } as const;
 
 export type SystemAccount = keyof typeof SYSTEM_ACCOUNT_CODES;

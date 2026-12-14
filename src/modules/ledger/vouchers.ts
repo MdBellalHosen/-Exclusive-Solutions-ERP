@@ -11,6 +11,7 @@ import { formatDate, fromDbDate, toDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { can, canPostVoucher, type Permission } from "../../lib/permissions.ts";
 import { checkVoucherLines, formatVoucherNumber } from "../../lib/voucher.ts";
+import { checkBillSettlements, issueVdsCertificate } from "../purchases/settlement-hooks.ts";
 import { writeAudit } from "./audit.ts";
 import { LedgerError } from "./errors.ts";
 import {
@@ -185,37 +186,40 @@ export async function createDraftVoucher(
   input: VoucherInput,
   actor: Actor,
 ): Promise<{ id: string }> {
+  return db.$transaction((tx) => createDraftVoucherInTx(tx, input, actor));
+}
+
+/** Creates a draft voucher inside a transaction the caller already holds. */
+export async function createDraftVoucherInTx(tx: Tx, input: VoucherInput, actor: Actor): Promise<{ id: string }> {
   requirePermission(actor, "documents.draft", "Your role cannot create vouchers.");
   requireManualType(input.type);
 
-  return db.$transaction(async (tx) => {
-    const year = await findFiscalYear(tx, input.companyId, input.date);
-    const { lines, total } = await checkLines(tx, input.companyId, input.type, cleanLines(input.lines));
+  const year = await findFiscalYear(tx, input.companyId, input.date);
+  const { lines, total } = await checkLines(tx, input.companyId, input.type, cleanLines(input.lines));
 
-    const voucher = await tx.voucher.create({
-      data: {
-        companyId: input.companyId,
-        fiscalYearId: year.id,
-        type: input.type,
-        date: toDbDate(input.date),
-        narration: clean(input.narration),
-        reference: clean(input.reference),
-        totalAmount: total,
-        createdById: actor.id,
-        lines: { create: lines.map((line, i) => ({ lineNo: i + 1, ...line })) },
-      },
-    });
-
-    await writeAudit(tx, {
+  const voucher = await tx.voucher.create({
+    data: {
       companyId: input.companyId,
-      userId: actor.id,
-      action: "CREATE",
-      entity: "voucher",
-      entityId: voucher.id,
-      after: { type: input.type, date: input.date, total },
-    });
-    return { id: voucher.id };
+      fiscalYearId: year.id,
+      type: input.type,
+      date: toDbDate(input.date),
+      narration: clean(input.narration),
+      reference: clean(input.reference),
+      totalAmount: total,
+      createdById: actor.id,
+      lines: { create: lines.map((line, i) => ({ lineNo: i + 1, ...line })) },
+    },
   });
+
+  await writeAudit(tx, {
+    companyId: input.companyId,
+    userId: actor.id,
+    action: "CREATE",
+    entity: "voucher",
+    entityId: voucher.id,
+    after: { type: input.type, date: input.date, total },
+  });
+  return { id: voucher.id };
 }
 
 /** Replaces a draft's details and lines. Only drafts can be edited. */
@@ -235,6 +239,12 @@ export async function updateDraftVoucher(
     }
     if (existing.status !== "DRAFT") {
       throw new LedgerError("INVALID_STATUS", "Only draft vouchers can be edited.");
+    }
+    if ((await tx.allocation.count({ where: { voucherId } })) > 0) {
+      throw new LedgerError(
+        "INVALID_STATUS",
+        "This voucher settles bills or invoices, so it cannot be edited here. Cancel it and record the payment again.",
+      );
     }
 
     const year = await findFiscalYear(tx, input.companyId, input.date);
@@ -361,6 +371,9 @@ async function postInTransaction(
     { allowInactive: options.allowInactive },
   );
 
+  // A payment settling bills must not pay more than is still owed on them.
+  await checkBillSettlements(tx, voucher.id);
+
   // Claim the voucher first, so two people posting at once cannot both succeed.
   const claimed = await tx.voucher.updateMany({
     where: { id: voucher.id, status: { in: ["DRAFT", "SUBMITTED"] } },
@@ -424,6 +437,9 @@ async function postInTransaction(
     });
   }
 
+  // VAT withheld from a supplier gets its Mushak 6.6 certificate when the payment is posted.
+  await issueVdsCertificate(tx, { id: voucher.id, companyId: voucher.companyId, fiscalYearId: year.id, date: voucher.date }, year.code);
+
   await writeAudit(tx, {
     companyId: voucher.companyId,
     userId: actor.id,
@@ -447,32 +463,41 @@ export async function postVoucher(
   actor: Actor,
   options: { approvalLimit?: string } = {},
 ): Promise<{ id: string; number: string }> {
-  return db.$transaction(async (tx) => {
-    const voucher = await tx.voucher.findUnique({
-      where: { id: voucherId },
-      include: { lines: { orderBy: { lineNo: "asc" } } },
-    });
-    if (!voucher || voucher.companyId !== companyId) {
-      throw new LedgerError("NOT_FOUND", "Voucher not found.");
-    }
-    if (voucher.status !== "DRAFT" && voucher.status !== "SUBMITTED") {
-      throw new LedgerError("INVALID_STATUS", "Only draft or submitted vouchers can be posted.");
-    }
+  return db.$transaction((tx) => postVoucherInTx(tx, voucherId, companyId, actor, options));
+}
 
-    const rights = canPostVoucher({
-      actorId: actor.id,
-      actorRoles: actor.roles,
-      createdById: voucher.createdById,
-      voucherType: voucher.type,
-      amount: voucher.totalAmount.toString(),
-      limit: options.approvalLimit,
-    });
-    if (!rights.allowed) throw new LedgerError("NOT_ALLOWED", rights.reason);
+/** Posts a draft or submitted voucher inside a transaction the caller already holds. */
+export async function postVoucherInTx(
+  tx: Tx,
+  voucherId: string,
+  companyId: string,
+  actor: Actor,
+  options: { approvalLimit?: string } = {},
+): Promise<{ id: string; number: string }> {
+  const voucher = await tx.voucher.findUnique({
+    where: { id: voucherId },
+    include: { lines: { orderBy: { lineNo: "asc" } } },
+  });
+  if (!voucher || voucher.companyId !== companyId) {
+    throw new LedgerError("NOT_FOUND", "Voucher not found.");
+  }
+  if (voucher.status !== "DRAFT" && voucher.status !== "SUBMITTED") {
+    throw new LedgerError("INVALID_STATUS", "Only draft or submitted vouchers can be posted.");
+  }
 
-    return postInTransaction(tx, voucher, actor, {
-      approved: rights.needsApproval,
-      allowInactive: false,
-    });
+  const rights = canPostVoucher({
+    actorId: actor.id,
+    actorRoles: actor.roles,
+    createdById: voucher.createdById,
+    voucherType: voucher.type,
+    amount: voucher.totalAmount.toString(),
+    limit: options.approvalLimit,
+  });
+  if (!rights.allowed) throw new LedgerError("NOT_ALLOWED", rights.reason);
+
+  return postInTransaction(tx, voucher, actor, {
+    approved: rights.needsApproval,
+    allowInactive: false,
   });
 }
 
@@ -563,6 +588,7 @@ export async function reverseVoucher(
           billId: a.billId,
           amount: negate(a.amount),
           retentionAmount: negate(a.retentionAmount),
+          foreignAmount: a.foreignAmount === null ? null : negate(a.foreignAmount),
           vdsAmount: negate(a.vdsAmount),
           incomeTaxAmount: negate(a.incomeTaxAmount),
           certificateNo: a.certificateNo,
