@@ -7,6 +7,6 @@ export default async function AccountLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await requireUser();
+  const user = await requireUser({ allowMissingTwoFactor: true });
   return <AppShell user={user}>{children}</AppShell>;
 }

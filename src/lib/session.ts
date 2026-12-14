@@ -4,7 +4,7 @@ import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { prisma } from "@/lib/db";
-import { can, type Permission, type RoleName } from "@/lib/permissions";
+import { can, requiresTwoFactor, type Permission, type RoleName } from "@/lib/permissions";
 
 export type CurrentUser = {
   id: string;
@@ -41,10 +41,19 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   };
 });
 
-/** Use in pages and server actions that need a signed-in user. */
-export async function requireUser(): Promise<CurrentUser> {
+/**
+ * Use in every page and server action that needs a signed-in user.
+ * Admins and Accountants without 2FA are sent to set it up first; only the
+ * security page itself passes `allowMissingTwoFactor`.
+ */
+export async function requireUser(
+  options: { allowMissingTwoFactor?: boolean } = {},
+): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (!options.allowMissingTwoFactor && requiresTwoFactor(user.roles) && !user.twoFactorEnabled) {
+    redirect("/settings/security?required=1");
+  }
   return user;
 }
 

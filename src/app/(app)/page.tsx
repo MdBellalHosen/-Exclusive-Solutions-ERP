@@ -11,11 +11,21 @@ const CARDS = [
   { title: "This month", note: "Income against expenses" },
 ];
 
-export default function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>;
+}) {
+  const { denied } = await searchParams;
   const upcoming = NAV_ITEMS.filter((item) => !item.available);
 
   return (
     <div className="space-y-8">
+      {denied && (
+        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your role does not have access to that page. Ask an Admin if you need it.
+        </p>
+      )}
       <header>
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-600">

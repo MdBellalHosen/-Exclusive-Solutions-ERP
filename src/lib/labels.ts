@@ -1,0 +1,34 @@
+/** Words shown on screens for database codes. */
+
+export const VOUCHER_TYPE_LABELS: Record<string, string> = {
+  PAYMENT: "Payment",
+  RECEIPT: "Receipt",
+  JOURNAL: "Journal",
+  CONTRA: "Contra",
+  SALES: "Sales",
+  PURCHASE: "Purchase",
+};
+
+export const VOUCHER_TYPE_HELP: Record<string, string> = {
+  PAYMENT: "Money paid out. Debit what it was for; credit the cash, bank or wallet it came from.",
+  RECEIPT: "Money received. Debit the cash, bank or wallet it went into; credit where it came from.",
+  JOURNAL: "Adjustments with no cash, such as depreciation or corrections.",
+  CONTRA: "Money moved between cash, bank and wallet accounts, such as a cash deposit.",
+};
+
+export const VOUCHER_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Draft",
+  SUBMITTED: "Waiting to post",
+  POSTED: "Posted",
+  CANCELLED: "Cancelled",
+};
+
+export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  ASSET: "Assets",
+  LIABILITY: "Liabilities",
+  EQUITY: "Equity",
+  INCOME: "Income",
+  EXPENSE: "Expenses",
+};
+
+export const ACCOUNT_TYPE_ORDER = ["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"] as const;

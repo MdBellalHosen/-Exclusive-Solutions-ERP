@@ -9,7 +9,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Dashboard", href: "/", stage: "Week 1", available: true },
-  { label: "Vouchers", href: "/vouchers", stage: "Weeks 2–3", available: false },
+  { label: "Vouchers", href: "/vouchers", stage: "Weeks 2–3", available: true },
   { label: "Sales & receivables", href: "/sales", stage: "Weeks 4–5", available: false },
   { label: "Purchases & payables", href: "/purchases", stage: "Weeks 6–7", available: false },
   { label: "Cash & bank", href: "/banking", stage: "Week 8", available: false },

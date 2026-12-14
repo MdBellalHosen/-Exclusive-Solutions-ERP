@@ -132,6 +132,13 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
             -d '{"email":"stranger@example.com","password":"stranger-password-1","name":"Stranger"}' http://localhost:3000/api/auth/sign-up/email)
           test "$code" != "200"
+
+          echo "6. An accounts assistant opens the voucher list and the new-voucher form"
+          npm run create-user -- --email ci-assistant@example.com --name "CI Assistant" --role ACCOUNTS_ASSISTANT --password "ci-password-0456"
+          curl -sf -c assistant.txt -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+            -d '{"email":"ci-assistant@example.com","password":"ci-password-0456"}' http://localhost:3000/api/auth/sign-in/email > /dev/null
+          curl -sf -b assistant.txt http://localhost:3000/vouchers | grep -q 'No vouchers here yet'
+          curl -sf -b assistant.txt http://localhost:3000/vouchers/new | grep -q '1130 Bank account (main)'
           echo "Login smoke test passed."
 
       - name: Server log
