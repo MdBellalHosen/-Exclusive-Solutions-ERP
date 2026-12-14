@@ -132,7 +132,7 @@ export default async function ReceivablesAgingPage({ searchParams }: { searchPar
                   <th className="px-4 py-2">Project</th>
                   <th className="px-4 py-2">Invoice</th>
                   <th className="px-4 py-2 text-right">Held ৳</th>
-                  <th className="px-4 py-2 text-right">Collected ৳</th>
+                  <th className="px-4 py-2 text-right">Collected or credited ৳</th>
                   <th className="px-4 py-2 text-right">To collect ৳</th>
                 </tr>
               </thead>

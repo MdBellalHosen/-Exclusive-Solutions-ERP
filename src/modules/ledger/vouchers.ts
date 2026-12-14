@@ -505,6 +505,12 @@ export async function reverseVoucher(
         `${original.number} comes from an invoice or bill. Correct it with a credit or debit note on that document.`,
       );
     }
+    if (original.type === "CREDIT_NOTE") {
+      throw new LedgerError(
+        "INVALID_INPUT",
+        `${original.number} is a credit note and cannot be reversed. If it was wrong, raise a new invoice for the difference.`,
+      );
+    }
 
     const year = await findFiscalYear(tx, companyId, input.date);
     const reversal = await tx.voucher.create({

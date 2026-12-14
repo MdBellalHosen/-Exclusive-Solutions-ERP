@@ -86,6 +86,15 @@ enum VoucherType {
   CONTRA
   SALES
   PURCHASE
+  /// Posted from a credit note (Mushak 6.7); has its own unbroken serial.
+  CREDIT_NOTE
+}
+
+enum CreditNoteReason {
+  RETURN
+  PRICE_REDUCTION
+  CANCELLATION
+  OTHER
 }
 
 enum VoucherStatus {
@@ -180,6 +189,7 @@ model Company {
   vouchers           Voucher[]
   ledgerEntries      LedgerEntry[]
   invoices           Invoice[]
+  creditNotes        CreditNote[]
   bills              Bill[]
   allocations        Allocation[]
   cheques            Cheque[]
@@ -218,6 +228,7 @@ model User {
   managedProjects          Project[]        @relation("ProjectManager")
   lockedPeriods            FiscalPeriod[]   @relation("PeriodLockedBy")
   invoicesCreated          Invoice[]
+  creditNotesCreated       CreditNote[]
   billsCreated             Bill[]
   reconciliationsCompleted Reconciliation[]
   claimsSubmitted          ExpenseClaim[]   @relation("ClaimSubmittedBy")
@@ -589,6 +600,7 @@ model Voucher {
   entries      LedgerEntry[]
   allocations  Allocation[]
   invoice      Invoice?
+  creditNote   CreditNote?
   bill         Bill?
   cheques      Cheque[]
   expenseClaim ExpenseClaim?
@@ -709,6 +721,7 @@ model Invoice {
   createdBy   User              @relation(fields: [createdById], references: [id])
   lines       InvoiceLine[]
   allocations Allocation[]
+  creditNotes CreditNote[]
 
   @@unique([companyId, number])
   @@unique([companyId, mushakNumber])
@@ -733,9 +746,63 @@ model InvoiceLine {
   invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   vatRate       TaxRate? @relation(fields: [vatRateId], references: [id])
   incomeAccount Account  @relation(fields: [incomeAccountId], references: [id])
+  creditLines   CreditNoteLine[]
 
   @@unique([invoiceId, lineNo])
   @@map("invoice_lines")
+}
+
+/// Mushak 6.7 credit note against a posted sales invoice (PRD AR-7): goods returned or the price reduced.
+model CreditNote {
+  id           String           @id @default(cuid())
+  companyId    String           @map("company_id")
+  number       String
+  /// Mushak 6.7 serial: sequential and unbroken.
+  mushakNumber String?          @map("mushak_number")
+  invoiceId    String           @map("invoice_id")
+  date         DateTime         @db.Date
+  reason       CreditNoteReason
+  reasonDetail String?          @map("reason_detail")
+  status       DocumentStatus   @default(DRAFT)
+  /// Value credited before VAT.
+  subtotal     Decimal          @default(0) @db.Decimal(18, 2)
+  vatTotal     Decimal          @default(0) @map("vat_total") @db.Decimal(18, 2)
+  total        Decimal          @default(0) @db.Decimal(18, 2)
+  voucherId    String?          @unique @map("voucher_id")
+  createdById  String           @map("created_by_id")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  company   Company          @relation(fields: [companyId], references: [id])
+  invoice   Invoice          @relation(fields: [invoiceId], references: [id])
+  voucher   Voucher?         @relation(fields: [voucherId], references: [id])
+  createdBy User             @relation(fields: [createdById], references: [id])
+  lines     CreditNoteLine[]
+
+  @@unique([companyId, number])
+  @@unique([companyId, mushakNumber])
+  @@index([invoiceId])
+  @@map("credit_notes")
+}
+
+model CreditNoteLine {
+  id            String   @id @default(cuid())
+  creditNoteId  String   @map("credit_note_id")
+  lineNo        Int      @map("line_no")
+  /// The invoice line being credited; its VAT rate and income account apply.
+  invoiceLineId String   @map("invoice_line_id")
+  /// Quantity returned, when goods come back.
+  quantity      Decimal? @db.Decimal(18, 3)
+  /// Value credited before VAT.
+  amount        Decimal  @db.Decimal(18, 2)
+  vatAmount     Decimal  @default(0) @map("vat_amount") @db.Decimal(18, 2)
+  lineTotal     Decimal  @map("line_total") @db.Decimal(18, 2)
+
+  creditNote  CreditNote  @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  invoiceLine InvoiceLine @relation(fields: [invoiceLineId], references: [id])
+
+  @@unique([creditNoteId, lineNo])
+  @@map("credit_note_lines")
 }
 
 // ─── Purchases and payables ───────────────────────────────────────────────

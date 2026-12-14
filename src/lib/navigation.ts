@@ -19,6 +19,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Customers", href: "/customers", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Invoices", href: "/invoices", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Receipts", href: "/receipts", stage: "Weeks 4–5", available: true, show: booksReaders },
+  { label: "Credit notes", href: "/credit-notes", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Aging & retention", href: "/receivables", stage: "Weeks 4–5", available: true, show: booksReaders },
   {
     label: "Projects",

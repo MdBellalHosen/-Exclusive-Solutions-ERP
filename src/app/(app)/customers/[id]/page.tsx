@@ -13,6 +13,7 @@ import { getCustomer } from "@/modules/parties/customers";
 import { customerBalances, openInvoices } from "@/modules/sales/receivables";
 import { CustomerActiveToggle, CustomerForm } from "../customer-form";
 import { ApplyAdvanceForm } from "./apply-advance-form";
+import { RefundForm } from "./refund-form";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -24,9 +25,19 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!customer) notFound();
   const canEdit = can(user.roles, "documents.draft");
   const canPost = can(user.roles, "documents.post");
-  const [balances, open] = await Promise.all([
+  const [balances, open, moneyAccounts] = await Promise.all([
     customerBalances(prisma, DEFAULT_COMPANY_ID, customer.id),
     openInvoices(prisma, DEFAULT_COMPANY_ID, customer.id),
+    prisma.account.findMany({
+      where: {
+        companyId: DEFAULT_COMPANY_ID,
+        isGroup: false,
+        active: true,
+        OR: [{ isBank: true }, { isCash: true }, { isMobileWallet: true }],
+      },
+      orderBy: [{ isBank: "desc" }, { code: "asc" }],
+      select: { id: true, code: true, name: true },
+    }),
   ]);
 
   return (
@@ -69,7 +80,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         {[
           { label: "Owed now", value: balances.receivable, note: "Posted invoices less receipts" },
           { label: "Retention held", value: balances.retention, note: "Due after the defect liability period" },
-          { label: "Advances", value: balances.advances, note: "Paid before invoicing" },
+          { label: "Advances and credits", value: balances.advances, note: "Paid ahead, or credited after payment" },
         ].map((card) => (
           <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-600">{card.label}</p>
@@ -122,6 +133,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           invoices={open
             .filter((invoice) => Number(invoice.outstanding) > 0)
             .map((invoice) => ({ id: invoice.id, number: invoice.number, outstanding: invoice.outstanding }))}
+        />
+      )}
+
+      {canEdit && Number(balances.advances) > 0 && (
+        <RefundForm
+          customerId={customer.id}
+          available={balances.advances}
+          today={toBusinessDate()}
+          accounts={moneyAccounts.map((a) => ({ id: a.id, label: `${a.code} ${a.name}` }))}
         />
       )}
 
