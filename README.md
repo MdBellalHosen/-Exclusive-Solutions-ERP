@@ -1,0 +1,118 @@
+# Exclusive Solutions ERP
+
+Web-based ERP for **Exclusive Solutions Ltd.**, a solar EPC company in Dhaka, Bangladesh.
+
+Phase 1 is the **Accounts module**: one double-entry ledger for cash, bank, bKash/Nagad, receivables and payables; profit and loss for every solar project; Mushak 6.3 VAT invoices; and one-click trial balance, profit & loss and balance sheet.
+
+The full requirements are in [docs/PRD.md](docs/PRD.md).
+
+## Status
+
+Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
+
+| Stage | Weeks | Status |
+| --- | --- | --- |
+| Setup, login, chart of accounts | 1 | In progress |
+| Vouchers, ledger, approvals | 2–3 | Not started |
+| Invoices, receipts, milestones | 4–5 | Not started |
+| Bills, payments, VDS, imports | 6–7 | Not started |
+| Banks, cheques, expenses | 8 | Not started |
+| Projects, tax books, reports | 9–10 | Not started |
+| Testing, opening balances | 11–12 | Not started |
+| Go-live and parallel run | 13–16 | Not started |
+
+Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR and payroll (Phase 4).
+
+## Phase 1 features
+
+- Chart of accounts with a default Bangladesh solar EPC chart
+- Payment, receipt, journal and contra vouchers with approval and period lock
+- Customers, Mushak 6.3 sales invoices, milestone billing, retention, receipts, aging
+- Suppliers, purchase bills, import landed cost, VDS and TDS on payments
+- Cash, bank and mobile wallets, cheque register, bank reconciliation
+- Project cost centres, budgets and project P&L
+- VAT, VDS and AIT registers; Mushak 6.1 and 6.2 books; VAT return figures
+- Reports exported to PDF and Excel, in BDT with lakh/crore formatting
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| App (UI + API) | Next.js (App Router), TypeScript |
+| UI | Tailwind CSS, shadcn/ui, TanStack Table |
+| Database | PostgreSQL 16 |
+| ORM | Prisma |
+| Auth | Better Auth with roles and 2FA |
+| Validation | Zod |
+| PDF / Excel | Headless Chromium (Playwright) / ExcelJS |
+| Files / Email | Cloudflare R2 / Resend |
+| Hosting | VPS with Docker Compose and Nginx |
+| Monitoring | Sentry, Uptime Kuma |
+
+## Getting started
+
+You need Node.js 22 or newer, npm, Git and Docker Desktop.
+
+The repository name starts with a hyphen, so clone it into a folder with a plain name:
+
+```bash
+git clone https://github.com/MdBellalHosen/-Exclusive-Solutions-ERP.git exclusive-solutions-erp
+cd exclusive-solutions-erp
+
+cp .env.example .env          # then edit the values
+docker compose up -d db       # starts PostgreSQL on port 5432
+npm install
+npx prisma migrate dev        # creates the database tables
+npm run db:seed               # adds the company, fiscal year and chart of accounts
+npm run dev
+```
+
+Open <http://localhost:3000>. The health check is at <http://localhost:3000/api/health>.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check without building |
+| `npm test` | Unit tests (Node's built-in test runner) |
+| `npm run db:migrate` | Create and apply a database migration |
+| `npm run db:seed` | Load the default data |
+| `npm run db:studio` | Open Prisma Studio to browse the data |
+
+## Project structure
+
+```text
+src/
+  app/          Next.js routes (App Router)
+  components/   Shared UI components
+  lib/          Shared helpers: database client, money, fiscal year
+  modules/      ledger, parties, projects, sales, purchases, banking, tax, reports
+prisma/         Schema, migrations and seed data
+docs/           PRD and design notes
+```
+
+## Accounting rules for contributors
+
+These rules keep the books correct. Every pull request must follow them.
+
+1. Only the ledger module's `postVoucher()` writes ledger entries. Other modules call it.
+2. Ledger entries are insert-only. A mistake is corrected with a reversal voucher, never an edit or delete.
+3. A voucher posts only when total debit equals total credit.
+4. Money is stored as `NUMERIC(18,2)` and calculated with the helpers in `src/lib`, never with JavaScript floating-point numbers.
+5. Tax rates come from the `tax_rates` table with effective dates. No rate is written into code.
+6. Every posting rule has an automated test.
+
+## Workflow
+
+- Every change is made on its own branch and merged into `main` through a pull request.
+- Branch names: `feat/...` for features, `fix/...` for bug fixes, `chore/...` for setup and tooling, `docs/...` for documentation.
+- When one pull request depends on another, its description says so. Merge them in the order given.
+- GitHub Actions runs lint, type check, tests, Prisma validation and a production build on every pull request.
+
+## Deployment (planned)
+
+The app will run on a VPS with Docker Compose and Nginx at a subdomain such as `erp.exclusivesolutionsltd.com`, with nightly database backups to Cloudflare R2.
