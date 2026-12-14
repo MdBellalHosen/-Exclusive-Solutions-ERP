@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { formatTaka } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { getSupplier } from "@/modules/parties/suppliers";
@@ -18,7 +20,14 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
   const supplier = await getSupplier(prisma, DEFAULT_COMPANY_ID, id);
   if (!supplier) notFound();
   const canEdit = can(user.roles, "documents.draft");
-  const rates = await supplierRateOptions(DEFAULT_COMPANY_ID);
+  const [rates, bills] = await Promise.all([
+    supplierRateOptions(DEFAULT_COMPANY_ID),
+    prisma.bill.findMany({
+      where: { companyId: DEFAULT_COMPANY_ID, supplierId: supplier.id },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: 10,
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -35,8 +44,40 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
             {supplier.isForeign ? `Foreign supplier, paid in ${supplier.currency}` : "Local supplier, paid in BDT"}
           </p>
         </div>
-        {canEdit && <SupplierActiveToggle id={supplier.id} active={supplier.active} />}
+        <div className="flex flex-wrap items-center gap-4">
+          {canEdit && supplier.active && (
+            <Link
+              href={`/bills/new?supplier=${supplier.id}`}
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            >
+              New bill
+            </Link>
+          )}
+          {canEdit && <SupplierActiveToggle id={supplier.id} active={supplier.active} />}
+        </div>
       </header>
+
+      {bills.length > 0 && (
+        <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold">Recent bills</h2>
+          <table className="w-full min-w-[560px] text-sm">
+            <tbody className="divide-y divide-slate-100">
+              {bills.map((bill) => (
+                <tr key={bill.id}>
+                  <td className="px-4 py-2 font-medium">
+                    <Link href={`/bills/${bill.id}`} className="text-brand-700 hover:underline">
+                      {bill.status === "POSTED" ? bill.number : bill.status === "DRAFT" ? "Draft" : "Cancelled"}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-2 tabular-nums">{formatDate(fromDbDate(bill.date))}</td>
+                  <td className="px-4 py-2">{bill.supplierInvoiceNo ?? ""}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatTaka(bill.total.toString())}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <SupplierForm
         canEdit={canEdit}

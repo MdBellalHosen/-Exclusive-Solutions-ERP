@@ -1,0 +1,414 @@
+/**
+ * Purchase bills (PRD AP-2, TAX-2).
+ *
+ * A draft can be edited freely. Posting it creates one purchase voucher:
+ *   Dr Expense or asset account, per line   value (plus VAT when it cannot be claimed)   project
+ *   Dr 1410 Input VAT                       VAT, when it can be claimed
+ *   Cr 2100 Accounts payable                total                                          supplier
+ * Input VAT can be claimed only with the supplier's Mushak 6.3: the supplier has a BIN and
+ * the bill carries their Mushak 6.3 number. Otherwise the VAT is part of the cost.
+ * A foreign supplier's bill is in their currency at the bill's exchange rate; the payable
+ * keeps the foreign amount so the exchange difference can be worked out when it is paid.
+ * The bill takes the purchase voucher's serial: PU-2627-00001 → BILL-2627-00001.
+ */
+import { randomUUID } from "node:crypto";
+import { billAmounts } from "../../lib/bill-math.ts";
+import { fromDbDate, toDbDate } from "../../lib/dates.ts";
+import { toScaled } from "../../lib/invoice-math.ts";
+import { fromPaisa, toPaisa } from "../../lib/money.ts";
+import { can } from "../../lib/permissions.ts";
+import { writeAudit } from "../ledger/audit.ts";
+import { LedgerError } from "../ledger/errors.ts";
+import { systemAccounts, type SystemAccount } from "../ledger/system-accounts.ts";
+import type { Actor, Db, Tx, VoucherLineInput } from "../ledger/types.ts";
+import { createAndPostVoucherInTx } from "../ledger/vouchers.ts";
+
+export const MAX_BILL_LINES = 100;
+
+export type BillLineInput = {
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  vatRateId?: string | null;
+  accountId: string;
+  /** Overrides the bill's project for this line. */
+  projectId?: string | null;
+};
+
+export type BillInput = {
+  companyId: string;
+  supplierId: string;
+  /** The supplier's invoice or Mushak 6.3 number. */
+  supplierInvoiceNo?: string | null;
+  projectId?: string | null;
+  date: string;
+  dueDate?: string | null;
+  /** Taka per unit of the supplier's currency; foreign bills only. */
+  fxRate?: string | null;
+  notes?: string | null;
+  lines: BillLineInput[];
+};
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function requireDate(value: string | null | undefined, label: string): string {
+  if (!value || !ISO_DATE.test(value)) throw new LedgerError("INVALID_INPUT", `Choose the ${label}.`);
+  return value;
+}
+
+function requirePermission(actor: Actor, permission: "documents.draft" | "documents.post", message: string) {
+  if (!can(actor.roles, permission)) throw new LedgerError("NOT_ALLOWED", message);
+}
+
+/** Whether a bill's VAT can be claimed as input VAT. */
+export function inputVatClaimable(supplier: { isForeign: boolean; bin: string | null }, supplierInvoiceNo: string | null) {
+  return !supplier.isForeign && Boolean(supplier.bin) && Boolean(supplierInvoiceNo);
+}
+
+async function checkProject(tx: Tx, companyId: string, projectId: string | null, label: string) {
+  if (!projectId) return;
+  const project = await tx.project.findFirst({ where: { id: projectId, companyId } });
+  if (!project) throw new LedgerError("INVALID_INPUT", `${label}: the project was not found.`);
+  if (project.status === "CLOSED" || project.status === "CANCELLED") {
+    throw new LedgerError("INVALID_INPUT", `${label}: project ${project.code} is closed.`);
+  }
+}
+
+/** Checks a bill against the books and works out every amount. */
+async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
+  const date = requireDate(input.date, "bill date");
+  const dueDate = input.dueDate ? requireDate(input.dueDate, "due date") : null;
+  if (dueDate && dueDate < date) throw new LedgerError("INVALID_INPUT", "The due date cannot be before the bill date.");
+
+  const supplier = await tx.party.findFirst({ where: { id: input.supplierId, companyId: input.companyId, isSupplier: true } });
+  if (!supplier) throw new LedgerError("INVALID_INPUT", "Choose the supplier.");
+  if (!supplier.active) throw new LedgerError("INVALID_INPUT", `${supplier.name} is inactive.`);
+
+  const supplierInvoiceNo = input.supplierInvoiceNo?.trim() || null;
+  if (supplierInvoiceNo && supplierInvoiceNo.length > 60) {
+    throw new LedgerError("INVALID_INPUT", "Keep the supplier's invoice number under 60 characters.");
+  }
+  if (supplierInvoiceNo) {
+    const duplicate = await tx.bill.findFirst({
+      where: {
+        companyId: input.companyId,
+        supplierId: supplier.id,
+        supplierInvoiceNo,
+        status: { not: "CANCELLED" },
+        ...(exceptBillId ? { id: { not: exceptBillId } } : {}),
+      },
+    });
+    if (duplicate) {
+      throw new LedgerError("INVALID_INPUT", `${supplier.name}'s invoice ${supplierInvoiceNo} is already entered as ${duplicate.number}.`);
+    }
+  }
+
+  const projectId = input.projectId?.trim() || null;
+  await checkProject(tx, input.companyId, projectId, "Bill");
+
+  const currency = supplier.currency;
+  const foreign = currency !== "BDT";
+  let fxRate = "1";
+  if (foreign) {
+    try {
+      const scaled = toScaled(input.fxRate?.trim() || "0", 6, "Exchange rate");
+      if (scaled <= 0n) throw new RangeError("zero");
+      fxRate = `${scaled / 1_000_000n}.${(scaled % 1_000_000n).toString().padStart(6, "0")}`;
+    } catch {
+      throw new LedgerError("INVALID_INPUT", `Enter the exchange rate: Taka per ${currency} on the bill date.`);
+    }
+  }
+
+  if (input.lines.length === 0) throw new LedgerError("INVALID_INPUT", "Add at least one line.");
+  if (input.lines.length > MAX_BILL_LINES) {
+    throw new LedgerError("INVALID_INPUT", `A bill can have at most ${MAX_BILL_LINES} lines.`);
+  }
+
+  const accountIds = [...new Set(input.lines.map((line) => line.accountId))];
+  const accounts = await tx.account.findMany({ where: { companyId: input.companyId, id: { in: accountIds } } });
+  const accountById = new Map(accounts.map((account) => [account.id, account]));
+  const rateIds = [...new Set(input.lines.flatMap((line) => (line.vatRateId ? [line.vatRateId] : [])))];
+  const rates = await tx.taxRate.findMany({ where: { companyId: input.companyId, id: { in: rateIds } } });
+  const rateById = new Map(rates.map((rate) => [rate.id, rate]));
+  const day = toDbDate(date);
+
+  const checked = [];
+  for (const [i, line] of input.lines.entries()) {
+    const label = `Line ${i + 1}`;
+    const description = line.description.trim();
+    if (!description) throw new LedgerError("INVALID_INPUT", `${label}: describe what was bought.`);
+    if (description.length > 300) throw new LedgerError("INVALID_INPUT", `${label}: keep the description under 300 characters.`);
+
+    const account = accountById.get(line.accountId);
+    const usable =
+      account &&
+      !account.isGroup &&
+      account.active &&
+      (account.type === "EXPENSE" ||
+        (account.type === "ASSET" &&
+          !account.isCash &&
+          !account.isBank &&
+          !account.isMobileWallet &&
+          !account.isReceivable &&
+          !account.isTax));
+    if (!usable) throw new LedgerError("INVALID_ACCOUNT", `${label}: choose an active expense, cost or asset account.`);
+
+    let rate: string | null = null;
+    if (line.vatRateId) {
+      if (foreign) {
+        throw new LedgerError("INVALID_INPUT", `${label}: a foreign bill has no VAT. Enter import VAT with the clearing costs.`);
+      }
+      const taxRate = rateById.get(line.vatRateId);
+      const inEffect =
+        taxRate &&
+        taxRate.kind === "VAT" &&
+        taxRate.active &&
+        taxRate.effectiveFrom <= day &&
+        (!taxRate.effectiveTo || taxRate.effectiveTo >= day);
+      if (!taxRate || !inEffect) throw new LedgerError("INVALID_INPUT", `${label}: that VAT rate is not in effect on the bill date.`);
+      rate = taxRate.rate.toString();
+    }
+
+    const lineProject = line.projectId?.trim() || null;
+    await checkProject(tx, input.companyId, lineProject, label);
+    checked.push({ line, description, account: account!, rate, projectId: lineProject });
+  }
+
+  let amounts;
+  try {
+    amounts = billAmounts(
+      checked.map((c) => ({ quantity: c.line.quantity, unitPrice: c.line.unitPrice, vatRate: c.rate })),
+      currency,
+      fxRate,
+    );
+  } catch (error) {
+    throw new LedgerError("INVALID_INPUT", error instanceof Error ? error.message : "Check the numbers.");
+  }
+
+  const lines = checked.map((c, i) => ({
+    lineNo: i + 1,
+    description: c.description,
+    quantity: String(c.line.quantity).trim().replace(/,/g, ""),
+    unitPrice: fromPaisa(toPaisa(c.line.unitPrice)),
+    vatRateId: c.line.vatRateId || null,
+    vatAmount: amounts.lines[i].vat,
+    lineTotal: amounts.lines[i].total,
+    expenseAccountId: c.account.id,
+    projectId: c.projectId,
+  }));
+
+  return {
+    supplier,
+    header: {
+      supplierId: supplier.id,
+      supplierInvoiceNo,
+      projectId,
+      date: day,
+      dueDate: dueDate ? toDbDate(dueDate) : null,
+      currency,
+      fxRate,
+      foreignTotal: amounts.foreignTotal,
+      subtotal: amounts.subtotal,
+      vatTotal: amounts.vatTotal,
+      total: amounts.total,
+      notes: input.notes?.trim() || null,
+    },
+    lines,
+    bdtLines: amounts.lines,
+  };
+}
+
+export async function createDraftBill(db: Db, input: BillInput, actor: Actor): Promise<{ id: string }> {
+  requirePermission(actor, "documents.draft", "Your role cannot enter bills.");
+  return db.$transaction(async (tx) => {
+    const { header, lines } = await prepareBill(tx, input);
+    const bill = await tx.bill.create({
+      data: {
+        companyId: input.companyId,
+        number: `DRAFT-${randomUUID().slice(0, 8).toUpperCase()}`,
+        createdById: actor.id,
+        ...header,
+        lines: { create: lines },
+      },
+    });
+    await writeAudit(tx, {
+      companyId: input.companyId,
+      userId: actor.id,
+      action: "CREATE",
+      entity: "bill",
+      entityId: bill.id,
+      after: { supplierId: header.supplierId, total: header.total },
+    });
+    return { id: bill.id };
+  });
+}
+
+export async function updateDraftBill(db: Db, billId: string, input: BillInput, actor: Actor): Promise<{ id: string }> {
+  requirePermission(actor, "documents.draft", "Your role cannot edit bills.");
+  return db.$transaction(async (tx) => {
+    const existing = await tx.bill.findUnique({ where: { id: billId } });
+    if (!existing || existing.companyId !== input.companyId) throw new LedgerError("NOT_FOUND", "Bill not found.");
+    if (existing.status !== "DRAFT") throw new LedgerError("INVALID_STATUS", "Only draft bills can be edited.");
+    const { header, lines } = await prepareBill(tx, input, billId);
+    await tx.billLine.deleteMany({ where: { billId } });
+    await tx.bill.update({ where: { id: billId }, data: { ...header, lines: { create: lines } } });
+    await writeAudit(tx, {
+      companyId: input.companyId,
+      userId: actor.id,
+      action: "UPDATE",
+      entity: "bill",
+      entityId: billId,
+      before: { total: existing.total.toString() },
+      after: { total: header.total },
+    });
+    return { id: billId };
+  });
+}
+
+export async function cancelBill(db: Db, billId: string, companyId: string, actor: Actor): Promise<void> {
+  requirePermission(actor, "documents.draft", "Your role cannot cancel bills.");
+  await db.$transaction(async (tx) => {
+    const updated = await tx.bill.updateMany({ where: { id: billId, companyId, status: "DRAFT" }, data: { status: "CANCELLED" } });
+    if (updated.count !== 1) {
+      throw new LedgerError("INVALID_STATUS", "Only draft bills can be cancelled. A posted bill needs a debit note.");
+    }
+    await writeAudit(tx, { companyId, userId: actor.id, action: "CANCEL", entity: "bill", entityId: billId });
+  });
+}
+
+/** Posts the bill to the ledger. */
+export async function postBill(
+  db: Db,
+  billId: string,
+  companyId: string,
+  actor: Actor,
+): Promise<{ id: string; number: string; voucherNumber: string; inputVatClaimed: boolean }> {
+  requirePermission(actor, "documents.post", "Your role cannot post bills.");
+
+  return db.$transaction(async (tx) => {
+    const bill = await tx.bill.findUnique({ where: { id: billId }, include: { lines: { orderBy: { lineNo: "asc" } } } });
+    if (!bill || bill.companyId !== companyId) throw new LedgerError("NOT_FOUND", "Bill not found.");
+    if (bill.status !== "DRAFT") throw new LedgerError("INVALID_STATUS", "Only draft bills can be posted.");
+
+    // Work the amounts out again from the stored lines, against today's state of the books.
+    const { supplier, header, bdtLines } = await prepareBill(
+      tx,
+      {
+        companyId,
+        supplierId: bill.supplierId,
+        supplierInvoiceNo: bill.supplierInvoiceNo,
+        projectId: bill.projectId,
+        date: fromDbDate(bill.date),
+        dueDate: bill.dueDate ? fromDbDate(bill.dueDate) : null,
+        fxRate: bill.fxRate.toString(),
+        notes: bill.notes,
+        lines: bill.lines.map((line) => ({
+          description: line.description,
+          quantity: line.quantity.toString(),
+          unitPrice: line.unitPrice.toString(),
+          vatRateId: line.vatRateId,
+          accountId: line.expenseAccountId,
+          projectId: line.projectId,
+        })),
+      },
+      billId,
+    );
+
+    const claimable = inputVatClaimable(supplier, bill.supplierInvoiceNo);
+    const vat = toPaisa(header.vatTotal);
+    const keys: SystemAccount[] = ["payable"];
+    if (claimable && vat > 0n) keys.push("inputVat");
+    const accounts = await systemAccounts(tx, companyId, keys, "purchase bills");
+
+    const lines: VoucherLineInput[] = bill.lines.map((line, i) => {
+      const cost = toPaisa(bdtLines[i].netBdt) + (claimable ? 0n : toPaisa(bdtLines[i].vatBdt));
+      return {
+        accountId: line.expenseAccountId,
+        debit: fromPaisa(cost),
+        projectId: line.projectId ?? bill.projectId,
+        partyId: supplier.id,
+        narration: line.description,
+      };
+    }).filter((line) => toPaisa(line.debit as string) > 0n);
+    if (claimable && vat > 0n) {
+      lines.push({ accountId: accounts.inputVat, debit: fromPaisa(vat), partyId: supplier.id, narration: "Input VAT" });
+    }
+    const foreign = header.currency !== "BDT";
+    lines.push({
+      accountId: accounts.payable,
+      credit: header.total,
+      partyId: supplier.id,
+      projectId: bill.projectId,
+      narration: bill.supplierInvoiceNo ? `Supplier invoice ${bill.supplierInvoiceNo}` : null,
+      ...(foreign ? { currency: header.currency, fxRate: header.fxRate, foreignAmount: header.foreignTotal } : {}),
+    });
+
+    const voucher = await createAndPostVoucherInTx(
+      tx,
+      {
+        companyId,
+        type: "PURCHASE",
+        date: fromDbDate(bill.date),
+        narration: `Bill from ${supplier.name}${bill.supplierInvoiceNo ? `, invoice ${bill.supplierInvoiceNo}` : ""}`,
+        reference: bill.supplierInvoiceNo,
+        lines,
+      },
+      actor,
+    );
+
+    const number = `BILL-${voucher.number.slice(3)}`;
+    const claimed = await tx.bill.updateMany({
+      where: { id: billId, status: "DRAFT" },
+      data: { status: "POSTED", number, voucherId: voucher.id },
+    });
+    if (claimed.count !== 1) throw new LedgerError("CONFLICT", "This bill was just posted or changed by someone else. Reload the page.");
+
+    await writeAudit(tx, {
+      companyId,
+      userId: actor.id,
+      action: "POST",
+      entity: "bill",
+      entityId: billId,
+      after: { number, voucher: voucher.number, total: header.total, inputVatClaimed: claimable },
+    });
+    return { id: billId, number, voucherNumber: voucher.number, inputVatClaimed: claimable && vat > 0n };
+  });
+}
+
+export async function listBills(
+  db: Db,
+  companyId: string,
+  filter: { status?: "DRAFT" | "POSTED" | "CANCELLED"; supplierId?: string } = {},
+) {
+  return db.bill.findMany({
+    where: {
+      companyId,
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.supplierId ? { supplierId: filter.supplierId } : {}),
+    },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    take: 200,
+    include: { supplier: { select: { name: true } } },
+  });
+}
+
+export async function getBill(db: Db, companyId: string, billId: string) {
+  return db.bill.findFirst({
+    where: { id: billId, companyId },
+    include: {
+      lines: {
+        orderBy: { lineNo: "asc" },
+        include: {
+          expenseAccount: { select: { code: true, name: true } },
+          vatRate: { select: { code: true, name: true, rate: true } },
+          project: { select: { code: true } },
+        },
+      },
+      supplier: true,
+      company: true,
+      project: { select: { id: true, code: true, name: true } },
+      voucher: { select: { id: true, number: true, postedAt: true } },
+      createdBy: { select: { name: true } },
+    },
+  });
+}

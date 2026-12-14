@@ -17,7 +17,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Setup, login, chart of accounts | 1 | Done |
 | Vouchers, ledger, approvals | 2–3 | Done |
 | Invoices, receipts, milestones | 4–5 | Done |
-| Bills, payments, VDS, imports | 6–7 | In progress: suppliers and tax rates done |
+| Bills, payments, VDS, imports | 6–7 | In progress: suppliers, tax rates and purchase bills done |
 | Banks, cheques, expenses | 8 | Not started |
 | Projects, tax books, reports | 9–10 | Not started |
 | Testing, opening balances | 11–12 | Not started |
@@ -87,6 +87,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Receipts | Accountants and Admins | Money received against invoices and retention, with VAT and income tax deducted at source; advances |
 | Credit notes | Assistants draft; Accountants and Admins post | Mushak 6.7 credit notes for goods returned or prices reduced on a posted invoice; refunds of a customer's credit as draft payment vouchers |
 | Suppliers | Assistants and up add and edit; Auditors read | Local and foreign suppliers with currency, BIN, TIN, bank details, and the VDS and TDS rates used when paying them |
+| Bills | Assistants draft; Accountants and Admins post | Supplier bills for a project or general expense, with input VAT from the supplier's Mushak 6.3; foreign bills at their exchange rate |
 | Tax rates | Admin changes; others read | VAT, VDS and TDS rates with the dates they apply; a new rate ends the old one |
 | Projects | Assistants and up set up; Project managers see their own | Contract value, retention and defect liability; milestones that each raise a draft invoice; billed against contract |
 | Aging & retention | Everyone who works with the books | What each customer owes, in 0–30, 31–60, 61–90 and 90+ day buckets, on any date; retention held and when it falls due |
