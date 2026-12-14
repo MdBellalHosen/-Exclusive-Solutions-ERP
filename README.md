@@ -16,7 +16,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | --- | --- | --- |
 | Setup, login, chart of accounts | 1 | Done |
 | Vouchers, ledger, approvals | 2–3 | Done |
-| Invoices, receipts, milestones | 4–5 | Next |
+| Invoices, receipts, milestones | 4–5 | In progress: customers, invoices, receipts and aging done; milestones next |
 | Bills, payments, VDS, imports | 6–7 | Not started |
 | Banks, cheques, expenses | 8 | Not started |
 | Projects, tax books, reports | 9–10 | Not started |
@@ -81,6 +81,11 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Opening balances | Admin | The old books' balances on the go-live date, posted once |
 | Periods | Admin locks and unlocks; others read | Month-end close; add the next fiscal year |
 | Users & roles | Admin | Add people, roles, password resets, deactivation |
+| Company details | Admin | Name, address, BIN and TIN printed on invoices |
+| Customers | Assistants and up add and edit; Auditors read | Customer records with BIN, VAT and tax deduction flags; balances, open invoices, statement |
+| Invoices | Assistants draft; Accountants and Admins post | Mushak 6.3 sales invoices with VAT, discount and retention; print |
+| Receipts | Accountants and Admins | Money received against invoices, with VAT and income tax deducted at source; advances |
+| Receivables aging | Everyone who works with the books | What each customer owes, in 0–30, 31–60, 61–90 and 90+ day buckets, on any date |
 
 ## Users and login
 

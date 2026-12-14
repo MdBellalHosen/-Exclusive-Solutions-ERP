@@ -1,4 +1,5 @@
 /** What customers owe: open invoices and balances, read from invoices, allocations and the ledger. */
+import { toDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { SYSTEM_ACCOUNT_CODES } from "../ledger/system-accounts.ts";
 import type { Db, Tx } from "../ledger/types.ts";
@@ -16,11 +17,11 @@ export type OpenInvoice = {
 };
 
 /** Settled amount per invoice, from all allocations (reversals add negative rows). */
-export async function settledByInvoice(db: Db | Tx, invoiceIds: string[]): Promise<Map<string, bigint>> {
+export async function settledByInvoice(db: Db | Tx, invoiceIds: string[], asOf?: string): Promise<Map<string, bigint>> {
   if (invoiceIds.length === 0) return new Map();
   const sums = await db.allocation.groupBy({
     by: ["invoiceId"],
-    where: { invoiceId: { in: invoiceIds } },
+    where: { invoiceId: { in: invoiceIds }, ...(asOf ? { voucher: { date: { lte: toDbDate(asOf) } } } : {}) },
     _sum: { amount: true },
   });
   return new Map(

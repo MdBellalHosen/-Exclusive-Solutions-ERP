@@ -170,7 +170,11 @@ jobs:
           curl -s -b assistant.txt -o page.html -w "   /receipts: %{http_code}\n" http://localhost:3000/receipts
           grep -q 'No receipts yet' page.html
 
-          echo "12. Only an Admin can open Users & roles and Company details"
+          echo "12. Receivables aging opens"
+          curl -s -b assistant.txt -o page.html -w "   /receivables: %{http_code}\n" http://localhost:3000/receivables
+          grep -q 'No customer owes anything' page.html
+
+          echo "13. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           echo "Login smoke test passed."
