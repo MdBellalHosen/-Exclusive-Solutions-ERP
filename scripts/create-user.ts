@@ -84,7 +84,7 @@ async function main() {
     return user;
   });
 
-  console.log(`User ready: ${user.name} <${user.email}> with role ${role} at ${company.name}.`);
+  console.log(`User ready: ${user.name} <${user.email}>, role ${role}, company: ${company.name}`);
   if (providedPassword === undefined) {
     console.log(`Temporary password (shown once, ask them to keep it safe): ${password}`);
   }
