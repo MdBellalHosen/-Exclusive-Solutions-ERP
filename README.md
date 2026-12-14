@@ -15,8 +15,8 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Stage | Weeks | Status |
 | --- | --- | --- |
 | Setup, login, chart of accounts | 1 | Done |
-| Vouchers, ledger, approvals | 2–3 | Next |
-| Invoices, receipts, milestones | 4–5 | Not started |
+| Vouchers, ledger, approvals | 2–3 | Done |
+| Invoices, receipts, milestones | 4–5 | Next |
 | Bills, payments, VDS, imports | 6–7 | Not started |
 | Banks, cheques, expenses | 8 | Not started |
 | Projects, tax books, reports | 9–10 | Not started |
@@ -72,9 +72,20 @@ npm run dev
 
 Open <http://localhost:3000> and sign in with the email and the temporary password that `create-user` printed. Admins and Accountants are asked to turn on two-factor authentication (an authenticator app such as Google Authenticator) before they can use the ERP. The health check is at <http://localhost:3000/api/health>.
 
+## Using the accounts module
+
+| Screen | Who | What it does |
+| --- | --- | --- |
+| Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print |
+| Chart of accounts | Everyone who works with the books; Admins change it | Account tree with balances; add, rename, deactivate |
+| Opening balances | Admin | The old books' balances on the go-live date, posted once |
+| Periods | Admin locks and unlocks; others read | Month-end close; add the next fiscal year |
+| Users & roles | Admin | Add people, roles, password resets, deactivation |
+
 ## Users and login
 
-- There is no public sign-up. Create each person with `npm run create-user` and one of the roles `ADMIN`, `ACCOUNTANT`, `ACCOUNTS_ASSISTANT`, `PROJECT_MANAGER` or `AUDITOR`. Running it again for the same email resets the password and adds the role.
+- There is no public sign-up. Create the first Admin with `npm run create-user`. After that, Admins add people, change roles, reset passwords and deactivate people under **Settings → Users & roles**. The roles are `ADMIN`, `ACCOUNTANT`, `ACCOUNTS_ASSISTANT`, `PROJECT_MANAGER` and `AUDITOR`.
+- People change their own password under **Security**.
 - To set the password yourself instead of getting a generated one, put it in the `NEW_USER_PASSWORD` environment variable.
 - Sessions end after 30 minutes without activity.
 - What each role may do is defined in `src/lib/permissions.ts`.
