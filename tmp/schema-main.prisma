@@ -1,0 +1,924 @@
+// Exclusive Solutions ERP — database schema for Phase 1 (Accounts).
+// See docs/PRD.md, "Data model". Tables and columns use snake_case.
+//
+// Ground rules:
+// - Money is NUMERIC(18,2) in BDT. Foreign amounts keep currency, rate and BDT value.
+// - ledger_entries is the single source of truth and is insert-only:
+//   only the ledger module's postVoucher() writes it; mistakes are reversed, never edited.
+// - Every business table carries company_id.
+
+generator client {
+  provider      = "prisma-client-js"
+  // "native" for local machines, musl for the Alpine Docker image.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum PeriodStatus {
+  OPEN
+  LOCKED
+}
+
+enum CustomerType {
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  GOVERNMENT
+}
+
+enum ProjectType {
+  ROOFTOP
+  ON_GRID
+  HYBRID
+  OFF_GRID
+  BIPV
+  BESS
+  UTILITY_SCALE
+  EV_CHARGING
+  CONSTRUCTION
+  OTHER
+}
+
+enum ProjectStatus {
+  PLANNED
+  RUNNING
+  COMMISSIONED
+  CLOSED
+  CANCELLED
+}
+
+enum MilestoneTrigger {
+  ADVANCE
+  DELIVERY
+  COMMISSIONING
+  RETENTION
+  OTHER
+}
+
+enum CostHead {
+  EQUIPMENT
+  STRUCTURE
+  CABLING
+  LABOUR
+  TRANSPORT
+  OTHER
+}
+
+/// Keys match VOUCHER_PREFIX in src/lib/voucher.ts.
+enum VoucherType {
+  PAYMENT
+  RECEIPT
+  JOURNAL
+  CONTRA
+  SALES
+  PURCHASE
+}
+
+enum VoucherStatus {
+  DRAFT
+  SUBMITTED
+  POSTED
+  CANCELLED
+}
+
+enum DocumentStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+enum TaxKind {
+  VAT
+  VDS
+  TDS
+  AIT
+}
+
+enum ChequeDirection {
+  ISSUED
+  RECEIVED
+}
+
+enum ChequeStatus {
+  PENDING
+  CLEARED
+  BOUNCED
+  CANCELLED
+}
+
+enum ReconciliationStatus {
+  OPEN
+  COMPLETED
+}
+
+enum ClaimStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum Role {
+  ADMIN
+  ACCOUNTANT
+  ACCOUNTS_ASSISTANT
+  PROJECT_MANAGER
+  AUDITOR
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  SUBMIT
+  APPROVE
+  POST
+  REVERSE
+  CANCEL
+  LOCK
+  UNLOCK
+}
+
+// ─── Company, users, periods ──────────────────────────────────────────────
+
+/// The legal entity whose books are kept.
+model Company {
+  id                   String   @id @default(cuid())
+  name                 String
+  bin                  String?
+  tin                  String?
+  address              String?
+  phone                String?
+  email                String?
+  /// Bangladesh fiscal year starts in July.
+  fiscalYearStartMonth Int      @default(7) @map("fiscal_year_start_month")
+  baseCurrency         String   @default("BDT") @map("base_currency") @db.Char(3)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  userRoles          UserRole[]
+  fiscalYears        FiscalYear[]
+  fiscalPeriods      FiscalPeriod[]
+  accounts           Account[]
+  parties            Party[]
+  projects           Project[]
+  voucherSequences   VoucherSequence[]
+  vouchers           Voucher[]
+  ledgerEntries      LedgerEntry[]
+  invoices           Invoice[]
+  bills              Bill[]
+  allocations        Allocation[]
+  cheques            Cheque[]
+  bankStatementLines BankStatementLine[]
+  reconciliations    Reconciliation[]
+  taxRates           TaxRate[]
+  expenseClaims      ExpenseClaim[]
+  attachments        Attachment[]
+  auditLogs          AuditLog[]
+  monthlyBalances    MonthlyBalance[]
+
+  @@map("companies")
+}
+
+/// Core user fields follow Better Auth's user model so auth can be added without a migration of this table.
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  roles                    UserRole[]
+  vouchersCreated          Voucher[]        @relation("VoucherCreatedBy")
+  vouchersSubmitted        Voucher[]        @relation("VoucherSubmittedBy")
+  vouchersApproved         Voucher[]        @relation("VoucherApprovedBy")
+  managedProjects          Project[]        @relation("ProjectManager")
+  lockedPeriods            FiscalPeriod[]   @relation("PeriodLockedBy")
+  invoicesCreated          Invoice[]
+  billsCreated             Bill[]
+  reconciliationsCompleted Reconciliation[]
+  claimsSubmitted          ExpenseClaim[]   @relation("ClaimSubmittedBy")
+  claimsApproved           ExpenseClaim[]   @relation("ClaimApprovedBy")
+  attachments              Attachment[]
+  auditLogs                AuditLog[]
+
+  @@map("users")
+}
+
+/// A user's role in a company. Permissions per role are defined in code.
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  companyId String   @map("company_id")
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([userId, companyId, role])
+  @@map("user_roles")
+}
+
+model FiscalYear {
+  id        String       @id @default(cuid())
+  companyId String       @map("company_id")
+  /// "2026-27"
+  label     String
+  /// "2627", used in voucher numbers.
+  code      String
+  startDate DateTime     @map("start_date") @db.Date
+  endDate   DateTime     @map("end_date") @db.Date
+  status    PeriodStatus @default(OPEN)
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  company          Company           @relation(fields: [companyId], references: [id])
+  periods          FiscalPeriod[]
+  vouchers         Voucher[]
+  voucherSequences VoucherSequence[]
+
+  @@unique([companyId, code])
+  @@map("fiscal_years")
+}
+
+/// One month of a fiscal year. A LOCKED period accepts no postings.
+model FiscalPeriod {
+  id           String       @id @default(cuid())
+  companyId    String       @map("company_id")
+  fiscalYearId String       @map("fiscal_year_id")
+  /// 1 for July in a Bangladesh fiscal year.
+  periodNo     Int          @map("period_no")
+  /// "Jul 2026"
+  label        String
+  startDate    DateTime     @map("start_date") @db.Date
+  endDate      DateTime     @map("end_date") @db.Date
+  status       PeriodStatus @default(OPEN)
+  lockedAt     DateTime?    @map("locked_at")
+  lockedById   String?      @map("locked_by_id")
+  unlockReason String?      @map("unlock_reason")
+
+  company         Company          @relation(fields: [companyId], references: [id])
+  fiscalYear      FiscalYear       @relation(fields: [fiscalYearId], references: [id])
+  lockedBy        User?            @relation("PeriodLockedBy", fields: [lockedById], references: [id])
+  monthlyBalances MonthlyBalance[]
+
+  @@unique([fiscalYearId, periodNo])
+  @@index([companyId, startDate])
+  @@map("fiscal_periods")
+}
+
+// ─── Chart of accounts and parties ────────────────────────────────────────
+
+model Account {
+  id             String      @id @default(cuid())
+  companyId      String      @map("company_id")
+  code           String
+  name           String
+  type           AccountType
+  parentId       String?     @map("parent_id")
+  /// Group accounts organise the tree and take no postings.
+  isGroup        Boolean     @default(false) @map("is_group")
+  isCash         Boolean     @default(false) @map("is_cash")
+  isBank         Boolean     @default(false) @map("is_bank")
+  isMobileWallet Boolean     @default(false) @map("is_mobile_wallet")
+  isReceivable   Boolean     @default(false) @map("is_receivable")
+  isPayable      Boolean     @default(false) @map("is_payable")
+  isTax          Boolean     @default(false) @map("is_tax")
+  currency       String      @default("BDT") @db.Char(3)
+  active         Boolean     @default(true)
+  description    String?
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  company         Company             @relation(fields: [companyId], references: [id])
+  parent          Account?            @relation("AccountTree", fields: [parentId], references: [id])
+  children        Account[]           @relation("AccountTree")
+  bankDetail      BankAccountDetail?
+  voucherLines    VoucherLine[]
+  ledgerEntries   LedgerEntry[]
+  invoiceLines    InvoiceLine[]
+  billLines       BillLine[]
+  taxRates        TaxRate[]
+  cheques         Cheque[]
+  statementLines  BankStatementLine[]
+  reconciliations Reconciliation[]
+  monthlyBalances MonthlyBalance[]
+  claimsAsExpense ExpenseClaim[]      @relation("ClaimExpenseAccount")
+  claimsPaidFrom  ExpenseClaim[]      @relation("ClaimPaidFrom")
+
+  @@unique([companyId, code])
+  @@index([companyId, type])
+  @@map("accounts")
+}
+
+/// Extra details for bank and mobile-wallet accounts.
+model BankAccountDetail {
+  accountId     String  @id @map("account_id")
+  bankName      String  @map("bank_name")
+  branchName    String? @map("branch_name")
+  accountNumber String? @map("account_number")
+  routingNumber String? @map("routing_number")
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("bank_account_details")
+}
+
+/// Customers, suppliers and employees in one table; a party can be more than one.
+model Party {
+  id                 String        @id @default(cuid())
+  companyId          String        @map("company_id")
+  code               String?
+  name               String
+  isCustomer         Boolean       @default(false) @map("is_customer")
+  isSupplier         Boolean       @default(false) @map("is_supplier")
+  isEmployee         Boolean       @default(false) @map("is_employee")
+  customerType       CustomerType? @map("customer_type")
+  isForeign          Boolean       @default(false) @map("is_foreign")
+  currency           String        @default("BDT") @db.Char(3)
+  bin                String?
+  tin                String?
+  phone              String?
+  email              String?
+  address            String?
+  contactPerson      String?       @map("contact_person")
+  creditLimit        Decimal?      @map("credit_limit") @db.Decimal(18, 2)
+  /// Customer withholds VAT (VDS) when paying us.
+  withholdsVat       Boolean       @default(false) @map("withholds_vat")
+  /// Customer withholds income tax (AIT) when paying us.
+  withholdsIncomeTax Boolean       @default(false) @map("withholds_income_tax")
+  /// tax_rates.code applied when we pay this supplier.
+  vdsRateCode        String?       @map("vds_rate_code")
+  tdsRateCode        String?       @map("tds_rate_code")
+  bankDetails        String?       @map("bank_details")
+  notes              String?
+  active             Boolean       @default(true)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  company       Company        @relation(fields: [companyId], references: [id])
+  projects      Project[]
+  voucherLines  VoucherLine[]
+  ledgerEntries LedgerEntry[]
+  invoices      Invoice[]
+  bills         Bill[]
+  cheques       Cheque[]
+  expenseClaims ExpenseClaim[]
+
+  @@unique([companyId, code])
+  @@index([companyId, name])
+  @@map("parties")
+}
+
+// ─── Projects (cost centres) ──────────────────────────────────────────────
+
+model Project {
+  id                    String        @id @default(cuid())
+  companyId             String        @map("company_id")
+  code                  String
+  name                  String
+  customerId            String?       @map("customer_id")
+  type                  ProjectType
+  status                ProjectStatus @default(PLANNED)
+  capacityKw            Decimal?      @map("capacity_kw") @db.Decimal(12, 3)
+  capacityKwh           Decimal?      @map("capacity_kwh") @db.Decimal(12, 3)
+  district              String?
+  siteAddress           String?       @map("site_address")
+  contractValue         Decimal       @default(0) @map("contract_value") @db.Decimal(18, 2)
+  retentionPercent      Decimal?      @map("retention_percent") @db.Decimal(5, 2)
+  defectLiabilityMonths Int?          @map("defect_liability_months")
+  startDate             DateTime?     @map("start_date") @db.Date
+  commissioningDate     DateTime?     @map("commissioning_date") @db.Date
+  closedAt              DateTime?     @map("closed_at")
+  managerId             String?       @map("manager_id")
+  notes                 String?
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  company       Company            @relation(fields: [companyId], references: [id])
+  customer      Party?             @relation(fields: [customerId], references: [id])
+  manager       User?              @relation("ProjectManager", fields: [managerId], references: [id])
+  milestones    ProjectMilestone[]
+  budgets       ProjectBudget[]
+  voucherLines  VoucherLine[]
+  ledgerEntries LedgerEntry[]
+  invoices      Invoice[]
+  bills         Bill[]
+  billLines     BillLine[]
+  expenseClaims ExpenseClaim[]
+
+  @@unique([companyId, code])
+  @@map("projects")
+}
+
+/// Contract value split into billable steps, e.g. 30% advance, 50% delivery.
+model ProjectMilestone {
+  id        String           @id @default(cuid())
+  projectId String           @map("project_id")
+  sortOrder Int              @map("sort_order")
+  name      String
+  trigger   MilestoneTrigger @map("billing_trigger")
+  percent   Decimal          @db.Decimal(5, 2)
+  amount    Decimal          @db.Decimal(18, 2)
+  dueDate   DateTime?        @map("due_date") @db.Date
+
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invoice Invoice?
+
+  @@map("project_milestones")
+}
+
+model ProjectBudget {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  costHead  CostHead @map("cost_head")
+  amount    Decimal  @db.Decimal(18, 2)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, costHead])
+  @@map("project_budgets")
+}
+
+// ─── Vouchers and the ledger ──────────────────────────────────────────────
+
+/// Last number used per voucher type per fiscal year.
+model VoucherSequence {
+  id           String      @id @default(cuid())
+  companyId    String      @map("company_id")
+  fiscalYearId String      @map("fiscal_year_id")
+  type         VoucherType
+  lastNumber   Int         @default(0) @map("last_number")
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  fiscalYear FiscalYear @relation(fields: [fiscalYearId], references: [id])
+
+  @@unique([companyId, fiscalYearId, type])
+  @@map("voucher_sequences")
+}
+
+/// Header of every posting. The number is given when the voucher is posted,
+/// so posted vouchers have an unbroken sequence.
+model Voucher {
+  id            String        @id @default(cuid())
+  companyId     String        @map("company_id")
+  fiscalYearId  String        @map("fiscal_year_id")
+  type          VoucherType
+  number        String?
+  date          DateTime      @db.Date
+  status        VoucherStatus @default(DRAFT)
+  narration     String?
+  reference     String?
+  totalAmount   Decimal       @default(0) @map("total_amount") @db.Decimal(18, 2)
+  createdById   String        @map("created_by_id")
+  submittedById String?       @map("submitted_by_id")
+  approvedById  String?       @map("approved_by_id")
+  submittedAt   DateTime?     @map("submitted_at")
+  postedAt      DateTime?     @map("posted_at")
+  /// Set on a reversal voucher: the posted voucher it cancels out.
+  reversalOfId  String?       @unique @map("reversal_of_id")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  company      Company       @relation(fields: [companyId], references: [id])
+  fiscalYear   FiscalYear    @relation(fields: [fiscalYearId], references: [id])
+  createdBy    User          @relation("VoucherCreatedBy", fields: [createdById], references: [id])
+  submittedBy  User?         @relation("VoucherSubmittedBy", fields: [submittedById], references: [id])
+  approvedBy   User?         @relation("VoucherApprovedBy", fields: [approvedById], references: [id])
+  reversalOf   Voucher?      @relation("VoucherReversal", fields: [reversalOfId], references: [id])
+  reversedBy   Voucher?      @relation("VoucherReversal")
+  lines        VoucherLine[]
+  entries      LedgerEntry[]
+  allocations  Allocation[]
+  invoice      Invoice?
+  bill         Bill?
+  cheques      Cheque[]
+  expenseClaim ExpenseClaim?
+
+  @@unique([companyId, number])
+  @@index([companyId, date])
+  @@index([companyId, status])
+  @@map("vouchers")
+}
+
+/// Editable lines of a voucher. Posting copies them into ledger_entries.
+model VoucherLine {
+  id            String   @id @default(cuid())
+  voucherId     String   @map("voucher_id")
+  lineNo        Int      @map("line_no")
+  accountId     String   @map("account_id")
+  debit         Decimal  @default(0) @db.Decimal(18, 2)
+  credit        Decimal  @default(0) @db.Decimal(18, 2)
+  partyId       String?  @map("party_id")
+  projectId     String?  @map("project_id")
+  narration     String?
+  currency      String   @default("BDT") @db.Char(3)
+  fxRate        Decimal  @default(1) @map("fx_rate") @db.Decimal(18, 6)
+  foreignAmount Decimal? @map("foreign_amount") @db.Decimal(18, 2)
+
+  voucher       Voucher       @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  account       Account       @relation(fields: [accountId], references: [id])
+  party         Party?        @relation(fields: [partyId], references: [id])
+  project       Project?      @relation(fields: [projectId], references: [id])
+  ledgerEntries LedgerEntry[]
+
+  @@unique([voucherId, lineNo])
+  @@map("voucher_lines")
+}
+
+/// The books. Insert-only: written by postVoucher(), never updated or deleted.
+model LedgerEntry {
+  id            String   @id @default(cuid())
+  companyId     String   @map("company_id")
+  voucherId     String   @map("voucher_id")
+  voucherLineId String?  @map("voucher_line_id")
+  date          DateTime @db.Date
+  accountId     String   @map("account_id")
+  debit         Decimal  @default(0) @db.Decimal(18, 2)
+  credit        Decimal  @default(0) @db.Decimal(18, 2)
+  partyId       String?  @map("party_id")
+  projectId     String?  @map("project_id")
+  currency      String   @default("BDT") @db.Char(3)
+  fxRate        Decimal  @default(1) @map("fx_rate") @db.Decimal(18, 6)
+  foreignAmount Decimal? @map("foreign_amount") @db.Decimal(18, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  company          Company             @relation(fields: [companyId], references: [id])
+  voucher          Voucher             @relation(fields: [voucherId], references: [id])
+  voucherLine      VoucherLine?        @relation(fields: [voucherLineId], references: [id])
+  account          Account             @relation(fields: [accountId], references: [id])
+  party            Party?              @relation(fields: [partyId], references: [id])
+  project          Project?            @relation(fields: [projectId], references: [id])
+  statementMatches BankStatementLine[]
+
+  @@index([companyId, accountId, date])
+  @@index([companyId, date])
+  @@index([voucherId])
+  @@index([partyId])
+  @@index([projectId])
+  @@map("ledger_entries")
+}
+
+/// Debit and credit totals per account per month, refreshed on posting so reports stay fast.
+model MonthlyBalance {
+  id             String   @id @default(cuid())
+  companyId      String   @map("company_id")
+  accountId      String   @map("account_id")
+  fiscalPeriodId String   @map("fiscal_period_id")
+  debit          Decimal  @default(0) @db.Decimal(18, 2)
+  credit         Decimal  @default(0) @db.Decimal(18, 2)
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  company      Company      @relation(fields: [companyId], references: [id])
+  account      Account      @relation(fields: [accountId], references: [id])
+  fiscalPeriod FiscalPeriod @relation(fields: [fiscalPeriodId], references: [id])
+
+  @@unique([accountId, fiscalPeriodId])
+  @@map("monthly_balances")
+}
+
+// ─── Sales and receivables ────────────────────────────────────────────────
+
+model Invoice {
+  id              String         @id @default(cuid())
+  companyId       String         @map("company_id")
+  number          String
+  /// Mushak 6.3 serial: sequential and unbroken.
+  mushakNumber    String?        @map("mushak_number")
+  customerId      String         @map("customer_id")
+  projectId       String?        @map("project_id")
+  milestoneId     String?        @unique @map("milestone_id")
+  date            DateTime       @db.Date
+  dueDate         DateTime?      @map("due_date") @db.Date
+  status          DocumentStatus @default(DRAFT)
+  subtotal        Decimal        @default(0) @db.Decimal(18, 2)
+  discountTotal   Decimal        @default(0) @map("discount_total") @db.Decimal(18, 2)
+  vatTotal        Decimal        @default(0) @map("vat_total") @db.Decimal(18, 2)
+  total           Decimal        @default(0) @db.Decimal(18, 2)
+  /// Share of the total held back until the defect liability period ends.
+  retentionAmount Decimal        @default(0) @map("retention_amount") @db.Decimal(18, 2)
+  notes           String?
+  voucherId       String?        @unique @map("voucher_id")
+  createdById     String         @map("created_by_id")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  company     Company           @relation(fields: [companyId], references: [id])
+  customer    Party             @relation(fields: [customerId], references: [id])
+  project     Project?          @relation(fields: [projectId], references: [id])
+  milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id])
+  voucher     Voucher?          @relation(fields: [voucherId], references: [id])
+  createdBy   User              @relation(fields: [createdById], references: [id])
+  lines       InvoiceLine[]
+  allocations Allocation[]
+
+  @@unique([companyId, number])
+  @@unique([companyId, mushakNumber])
+  @@index([companyId, customerId])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id              String   @id @default(cuid())
+  invoiceId       String   @map("invoice_id")
+  lineNo          Int      @map("line_no")
+  description     String
+  quantity        Decimal  @default(1) @db.Decimal(18, 3)
+  unit            String?
+  unitPrice       Decimal  @map("unit_price") @db.Decimal(18, 2)
+  discount        Decimal  @default(0) @db.Decimal(18, 2)
+  vatRateId       String?  @map("vat_rate_id")
+  vatAmount       Decimal  @default(0) @map("vat_amount") @db.Decimal(18, 2)
+  lineTotal       Decimal  @map("line_total") @db.Decimal(18, 2)
+  incomeAccountId String   @map("income_account_id")
+
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  vatRate       TaxRate? @relation(fields: [vatRateId], references: [id])
+  incomeAccount Account  @relation(fields: [incomeAccountId], references: [id])
+
+  @@unique([invoiceId, lineNo])
+  @@map("invoice_lines")
+}
+
+// ─── Purchases and payables ───────────────────────────────────────────────
+
+model Bill {
+  id                String         @id @default(cuid())
+  companyId         String         @map("company_id")
+  number            String
+  supplierInvoiceNo String?        @map("supplier_invoice_no")
+  supplierId        String         @map("supplier_id")
+  projectId         String?        @map("project_id")
+  date              DateTime       @db.Date
+  dueDate           DateTime?      @map("due_date") @db.Date
+  status            DocumentStatus @default(DRAFT)
+  isImport          Boolean        @default(false) @map("is_import")
+  currency          String         @default("BDT") @db.Char(3)
+  fxRate            Decimal        @default(1) @map("fx_rate") @db.Decimal(18, 6)
+  foreignTotal      Decimal?       @map("foreign_total") @db.Decimal(18, 2)
+  subtotal          Decimal        @default(0) @db.Decimal(18, 2)
+  vatTotal          Decimal        @default(0) @map("vat_total") @db.Decimal(18, 2)
+  /// Total in BDT.
+  total             Decimal        @default(0) @db.Decimal(18, 2)
+  notes             String?
+  voucherId         String?        @unique @map("voucher_id")
+  createdById       String         @map("created_by_id")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  company     Company      @relation(fields: [companyId], references: [id])
+  supplier    Party        @relation(fields: [supplierId], references: [id])
+  project     Project?     @relation(fields: [projectId], references: [id])
+  voucher     Voucher?     @relation(fields: [voucherId], references: [id])
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  lines       BillLine[]
+  allocations Allocation[]
+
+  @@unique([companyId, number])
+  @@index([companyId, supplierId])
+  @@map("bills")
+}
+
+model BillLine {
+  id               String   @id @default(cuid())
+  billId           String   @map("bill_id")
+  lineNo           Int      @map("line_no")
+  description      String
+  quantity         Decimal  @default(1) @db.Decimal(18, 3)
+  unitPrice        Decimal  @map("unit_price") @db.Decimal(18, 2)
+  vatRateId        String?  @map("vat_rate_id")
+  vatAmount        Decimal  @default(0) @map("vat_amount") @db.Decimal(18, 2)
+  lineTotal        Decimal  @map("line_total") @db.Decimal(18, 2)
+  expenseAccountId String   @map("expense_account_id")
+  projectId        String?  @map("project_id")
+  /// Freight, duty, C&F and similar costs added to equipment cost.
+  isLandedCost     Boolean  @default(false) @map("is_landed_cost")
+
+  bill           Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  vatRate        TaxRate? @relation(fields: [vatRateId], references: [id])
+  expenseAccount Account  @relation(fields: [expenseAccountId], references: [id])
+  project        Project? @relation(fields: [projectId], references: [id])
+
+  @@unique([billId, lineNo])
+  @@map("bill_lines")
+}
+
+/// Links a receipt or payment voucher to the invoices or bills it settles,
+/// with any VAT or income tax withheld.
+model Allocation {
+  id              String   @id @default(cuid())
+  companyId       String   @map("company_id")
+  voucherId       String   @map("voucher_id")
+  invoiceId       String?  @map("invoice_id")
+  billId          String?  @map("bill_id")
+  amount          Decimal  @db.Decimal(18, 2)
+  vdsAmount       Decimal  @default(0) @map("vds_amount") @db.Decimal(18, 2)
+  /// AIT withheld by a customer, or TDS withheld from a supplier.
+  incomeTaxAmount Decimal  @default(0) @map("income_tax_amount") @db.Decimal(18, 2)
+  certificateNo   String?  @map("certificate_no")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  company Company  @relation(fields: [companyId], references: [id])
+  voucher Voucher  @relation(fields: [voucherId], references: [id])
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+  bill    Bill?    @relation(fields: [billId], references: [id])
+
+  @@index([invoiceId])
+  @@index([billId])
+  @@map("allocations")
+}
+
+// ─── Banking ──────────────────────────────────────────────────────────────
+
+model Cheque {
+  id            String          @id @default(cuid())
+  companyId     String          @map("company_id")
+  direction     ChequeDirection
+  chequeNo      String          @map("cheque_no")
+  bankName      String          @map("bank_name")
+  chequeDate    DateTime        @map("cheque_date") @db.Date
+  amount        Decimal         @db.Decimal(18, 2)
+  partyId       String?         @map("party_id")
+  /// Our bank account the cheque is drawn on or deposited to.
+  bankAccountId String?         @map("bank_account_id")
+  voucherId     String?         @map("voucher_id")
+  status        ChequeStatus    @default(PENDING)
+  clearedOn     DateTime?       @map("cleared_on") @db.Date
+  notes         String?
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  company     Company  @relation(fields: [companyId], references: [id])
+  party       Party?   @relation(fields: [partyId], references: [id])
+  bankAccount Account? @relation(fields: [bankAccountId], references: [id])
+  voucher     Voucher? @relation(fields: [voucherId], references: [id])
+
+  @@index([companyId, status, chequeDate])
+  @@map("cheques")
+}
+
+model BankStatementLine {
+  id               String   @id @default(cuid())
+  companyId        String   @map("company_id")
+  accountId        String   @map("account_id")
+  date             DateTime @db.Date
+  description      String
+  reference        String?
+  debit            Decimal  @default(0) @db.Decimal(18, 2)
+  credit           Decimal  @default(0) @db.Decimal(18, 2)
+  balance          Decimal? @db.Decimal(18, 2)
+  matchedEntryId   String?  @map("matched_entry_id")
+  reconciliationId String?  @map("reconciliation_id")
+  importedAt       DateTime @default(now()) @map("imported_at")
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  account        Account         @relation(fields: [accountId], references: [id])
+  matchedEntry   LedgerEntry?    @relation(fields: [matchedEntryId], references: [id])
+  reconciliation Reconciliation? @relation(fields: [reconciliationId], references: [id])
+
+  @@index([accountId, date])
+  @@map("bank_statement_lines")
+}
+
+model Reconciliation {
+  id               String               @id @default(cuid())
+  companyId        String               @map("company_id")
+  accountId        String               @map("account_id")
+  statementDate    DateTime             @map("statement_date") @db.Date
+  statementBalance Decimal              @map("statement_balance") @db.Decimal(18, 2)
+  bookBalance      Decimal              @map("book_balance") @db.Decimal(18, 2)
+  status           ReconciliationStatus @default(OPEN)
+  completedById    String?              @map("completed_by_id")
+  completedAt      DateTime?            @map("completed_at")
+  createdAt        DateTime             @default(now()) @map("created_at")
+
+  company     Company             @relation(fields: [companyId], references: [id])
+  account     Account             @relation(fields: [accountId], references: [id])
+  completedBy User?               @relation(fields: [completedById], references: [id])
+  lines       BankStatementLine[]
+
+  @@map("reconciliations")
+}
+
+// ─── Tax ──────────────────────────────────────────────────────────────────
+
+/// Rates are never hard-coded: each has effective dates.
+model TaxRate {
+  id            String    @id @default(cuid())
+  companyId     String    @map("company_id")
+  code          String
+  name          String
+  kind          TaxKind
+  /// Percent, e.g. 15.0000 for 15%.
+  rate          Decimal   @db.Decimal(7, 4)
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  /// Ledger account the tax posts to, when it has a single one.
+  accountId     String?   @map("account_id")
+  description   String?
+  active        Boolean   @default(true)
+
+  company      Company       @relation(fields: [companyId], references: [id])
+  account      Account?      @relation(fields: [accountId], references: [id])
+  invoiceLines InvoiceLine[]
+  billLines    BillLine[]
+
+  @@unique([companyId, code, effectiveFrom])
+  @@map("tax_rates")
+}
+
+// ─── Expenses ─────────────────────────────────────────────────────────────
+
+model ExpenseClaim {
+  id                String      @id @default(cuid())
+  companyId         String      @map("company_id")
+  submittedById     String      @map("submitted_by_id")
+  /// Employee party, for petty cash and advances.
+  employeeId        String?     @map("employee_id")
+  projectId         String?     @map("project_id")
+  date              DateTime    @db.Date
+  expenseAccountId  String      @map("expense_account_id")
+  paidFromAccountId String?     @map("paid_from_account_id")
+  amount            Decimal     @db.Decimal(18, 2)
+  description       String
+  status            ClaimStatus @default(DRAFT)
+  approvedById      String?     @map("approved_by_id")
+  approvedAt        DateTime?   @map("approved_at")
+  voucherId         String?     @unique @map("voucher_id")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  company         Company  @relation(fields: [companyId], references: [id])
+  submittedBy     User     @relation("ClaimSubmittedBy", fields: [submittedById], references: [id])
+  employee        Party?   @relation(fields: [employeeId], references: [id])
+  project         Project? @relation(fields: [projectId], references: [id])
+  expenseAccount  Account  @relation("ClaimExpenseAccount", fields: [expenseAccountId], references: [id])
+  paidFromAccount Account? @relation("ClaimPaidFrom", fields: [paidFromAccountId], references: [id])
+  approvedBy      User?    @relation("ClaimApprovedBy", fields: [approvedById], references: [id])
+  voucher         Voucher? @relation(fields: [voucherId], references: [id])
+
+  @@index([companyId, status])
+  @@map("expense_claims")
+}
+
+// ─── Files and audit ──────────────────────────────────────────────────────
+
+/// Receipts and documents stored in Cloudflare R2.
+model Attachment {
+  id           String   @id @default(cuid())
+  companyId    String   @map("company_id")
+  /// e.g. "voucher", "invoice", "expense_claim"
+  ownerType    String   @map("owner_type")
+  ownerId      String   @map("owner_id")
+  fileName     String   @map("file_name")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  storageKey   String   @unique @map("storage_key")
+  uploadedById String   @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  company    Company @relation(fields: [companyId], references: [id])
+  uploadedBy User    @relation(fields: [uploadedById], references: [id])
+
+  @@index([ownerType, ownerId])
+  @@map("attachments")
+}
+
+/// Who did what, with before and after values.
+model AuditLog {
+  id        String      @id @default(cuid())
+  companyId String      @map("company_id")
+  userId    String?     @map("user_id")
+  action    AuditAction
+  entity    String
+  entityId  String      @map("entity_id")
+  before    Json?
+  after     Json?
+  reason    String?
+  ipAddress String?     @map("ip_address")
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User?   @relation(fields: [userId], references: [id])
+
+  @@index([companyId, entity, entityId])
+  @@index([companyId, createdAt])
+  @@map("audit_logs")
+}
