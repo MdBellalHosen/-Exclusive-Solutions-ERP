@@ -49,6 +49,11 @@ jobs:
       - name: Create tables in the test database
         run: npx prisma db push --skip-generate
 
+      - name: Seed twice (the seed must be safe to re-run)
+        run: |
+          npx prisma db seed
+          npx prisma db seed
+
       - name: Lint
         run: npm run lint
 
