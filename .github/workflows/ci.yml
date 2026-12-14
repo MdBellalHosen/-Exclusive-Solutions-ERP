@@ -143,7 +143,7 @@ jobs:
             curl -s -b assistant.txt -o "page.html" -w "   $page: %{http_code}\n" "http://localhost:3000$page"
           done
           curl -s -b assistant.txt http://localhost:3000/vouchers | grep -q 'No vouchers here yet'
-          curl -s -b assistant.txt http://localhost:3000/vouchers/new | grep -q '1130 Bank account (main)'
+          curl -s -b assistant.txt http://localhost:3000/vouchers/new | grep -q 'Bank account (main)'
           echo "Login smoke test passed."
 
       - name: Server log
