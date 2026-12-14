@@ -4,8 +4,9 @@ import {
   PERMISSIONS,
   ROLES,
   can,
-  canApproveVoucher,
+  canPostVoucher,
   isRole,
+  needsAdminApproval,
   permissionsFor,
   requiresTwoFactor,
 } from "./permissions.ts";
@@ -63,50 +64,63 @@ test("role names are checked", () => {
   assert.equal(isRole("SUPERUSER"), false);
 });
 
-test("nobody approves their own voucher", () => {
-  const result = canApproveVoucher({
-    approverId: "u1",
-    approverRoles: ["ADMIN"],
-    createdById: "u1",
-    amount: "1000",
-  });
-  assert.deepEqual(result, { allowed: false, reason: "You cannot approve a voucher you created." });
+test("only payment vouchers above the limit need approval", () => {
+  assert.equal(needsAdminApproval("PAYMENT", "50000"), false);
+  assert.equal(needsAdminApproval("PAYMENT", "50000.01"), true);
+  assert.equal(needsAdminApproval("JOURNAL", "900000"), false);
+  assert.equal(needsAdminApproval("PAYMENT", "15000", "10000"), true);
 });
 
-test("an accountant approves up to the limit; above it needs an Admin", () => {
-  const base = { approverId: "acc", createdById: "clerk" } as const;
+test("an accountant posts their own vouchers up to the limit", () => {
   assert.deepEqual(
-    canApproveVoucher({ ...base, approverRoles: ["ACCOUNTANT"], amount: "50000" }),
-    { allowed: true },
-  );
-  assert.deepEqual(
-    canApproveVoucher({ ...base, approverRoles: ["ACCOUNTANT"], amount: "50000.01" }),
-    { allowed: false, reason: "Vouchers above ৳50,000.00 need Admin approval." },
-  );
-  assert.deepEqual(
-    canApproveVoucher({ ...base, approverRoles: ["ADMIN"], amount: "250000" }),
-    { allowed: true },
-  );
-});
-
-test("a custom limit is respected, and assistants cannot approve at all", () => {
-  assert.equal(
-    canApproveVoucher({
-      approverId: "acc",
-      approverRoles: ["ACCOUNTANT"],
-      createdById: "clerk",
-      amount: "15000",
-      limit: "10000",
-    }).allowed,
-    false,
-  );
-  assert.deepEqual(
-    canApproveVoucher({
-      approverId: "a",
-      approverRoles: ["ACCOUNTS_ASSISTANT"],
-      createdById: "b",
-      amount: "10",
+    canPostVoucher({
+      actorId: "acc",
+      actorRoles: ["ACCOUNTANT"],
+      createdById: "acc",
+      voucherType: "PAYMENT",
+      amount: "50000",
     }),
-    { allowed: false, reason: "Your role cannot post vouchers." },
+    { allowed: true, needsApproval: false },
   );
+  assert.deepEqual(
+    canPostVoucher({
+      actorId: "acc",
+      actorRoles: ["ACCOUNTANT"],
+      createdById: "acc",
+      voucherType: "JOURNAL",
+      amount: "750000",
+    }),
+    { allowed: true, needsApproval: false },
+  );
+});
+
+test("a large payment needs an Admin, and not the one who created it", () => {
+  const base = { voucherType: "PAYMENT", amount: "250000", createdById: "admin1" } as const;
+  assert.deepEqual(canPostVoucher({ ...base, actorId: "acc", actorRoles: ["ACCOUNTANT"] }), {
+    allowed: false,
+    reason: "Payment vouchers above ৳50,000.00 need an Admin's approval.",
+  });
+  assert.deepEqual(canPostVoucher({ ...base, actorId: "admin1", actorRoles: ["ADMIN"] }), {
+    allowed: false,
+    reason: "Another Admin must approve this payment voucher: you cannot approve your own.",
+  });
+  assert.deepEqual(canPostVoucher({ ...base, actorId: "admin2", actorRoles: ["ADMIN"] }), {
+    allowed: true,
+    needsApproval: true,
+  });
+});
+
+test("assistants and auditors cannot post", () => {
+  for (const role of ["ACCOUNTS_ASSISTANT", "AUDITOR", "PROJECT_MANAGER"] as const) {
+    assert.deepEqual(
+      canPostVoucher({
+        actorId: "a",
+        actorRoles: [role],
+        createdById: "b",
+        voucherType: "JOURNAL",
+        amount: "10",
+      }),
+      { allowed: false, reason: "Your role cannot post vouchers." },
+    );
+  }
 });

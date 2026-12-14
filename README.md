@@ -89,6 +89,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check without building |
 | `npm test` | Unit tests (Node's built-in test runner) |
+| `npm run test:db` | Database tests for posting, periods and reversals. Needs `TEST_DATABASE_URL` pointing at a separate, throwaway database with migrations applied |
 | `npm run db:migrate` | Create and apply a database migration |
 | `npm run db:seed` | Load the default data |
 | `npm run db:studio` | Open Prisma Studio to browse the data |
