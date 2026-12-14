@@ -95,33 +95,50 @@ export function requiresTwoFactor(roles: readonly RoleName[]): boolean {
 /** Payment vouchers above this need Admin approval (PRD; configurable later in settings). */
 export const DEFAULT_APPROVAL_LIMIT = "50000";
 
-export type ApprovalCheck = { allowed: true } | { allowed: false; reason: string };
+export type PostingCheck = { allowed: true; needsApproval: boolean } | { allowed: false; reason: string };
+
+/** PRD approval rule: only payment vouchers above the limit need an Admin's approval. */
+export function needsAdminApproval(
+  voucherType: string,
+  amount: AmountInput,
+  limit: AmountInput = DEFAULT_APPROVAL_LIMIT,
+): boolean {
+  return voucherType === "PAYMENT" && toPaisa(amount) > toPaisa(limit);
+}
 
 /**
- * Whether a user may approve and post a voucher:
- * nobody approves their own voucher, posting needs the right role,
- * and amounts above the limit need an Admin.
+ * Whether a user may post a voucher to the ledger.
+ * Accountants and Admins post vouchers, their own included. A payment voucher
+ * above the limit also needs an Admin who did not create it.
  */
-export function canApproveVoucher(input: {
-  approverId: string;
-  approverRoles: readonly RoleName[];
+export function canPostVoucher(input: {
+  actorId: string;
+  actorRoles: readonly RoleName[];
   createdById: string;
+  voucherType: string;
   amount: AmountInput;
   limit?: AmountInput;
-}): ApprovalCheck {
-  const { approverId, approverRoles, createdById, amount, limit = DEFAULT_APPROVAL_LIMIT } = input;
+}): PostingCheck {
+  const { actorId, actorRoles, createdById, voucherType, amount } = input;
+  const limit = input.limit ?? DEFAULT_APPROVAL_LIMIT;
 
-  if (approverId === createdById) {
-    return { allowed: false, reason: "You cannot approve a voucher you created." };
-  }
-  if (!can(approverRoles, "documents.post")) {
+  if (!can(actorRoles, "documents.post")) {
     return { allowed: false, reason: "Your role cannot post vouchers." };
   }
-  if (toPaisa(amount) > toPaisa(limit) && !can(approverRoles, "vouchers.approveAboveLimit")) {
+  if (!needsAdminApproval(voucherType, amount, limit)) {
+    return { allowed: true, needsApproval: false };
+  }
+  if (!can(actorRoles, "vouchers.approveAboveLimit")) {
     return {
       allowed: false,
-      reason: `Vouchers above ${formatTaka(limit)} need Admin approval.`,
+      reason: `Payment vouchers above ${formatTaka(limit)} need an Admin's approval.`,
     };
   }
-  return { allowed: true };
+  if (actorId === createdById) {
+    return {
+      allowed: false,
+      reason: "Another Admin must approve this payment voucher: you cannot approve your own.",
+    };
+  }
+  return { allowed: true, needsApproval: true };
 }
