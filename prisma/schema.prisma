@@ -1,0 +1,32 @@
+// Exclusive Solutions ERP — database schema.
+// Tables use snake_case names; see docs/PRD.md, "Data model".
+
+generator client {
+  provider      = "prisma-client-js"
+  // "native" for local machines, musl for the Alpine Docker image.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// The legal entity whose books are kept. Every business table carries company_id
+/// so other companies can be added later without a rebuild.
+model Company {
+  id                   String   @id @default(cuid())
+  name                 String
+  bin                  String?
+  tin                  String?
+  address              String?
+  phone                String?
+  email                String?
+  /// Bangladesh fiscal year starts in July.
+  fiscalYearStartMonth Int      @default(7) @map("fiscal_year_start_month")
+  baseCurrency         String   @default("BDT") @map("base_currency") @db.Char(3)
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("companies")
+}
