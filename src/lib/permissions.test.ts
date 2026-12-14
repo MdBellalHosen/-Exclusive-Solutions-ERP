@@ -5,6 +5,7 @@ import {
   ROLES,
   can,
   canPostVoucher,
+  canViewVouchers,
   isRole,
   needsAdminApproval,
   permissionsFor,
@@ -123,4 +124,10 @@ test("assistants and auditors cannot post", () => {
       { allowed: false, reason: "Your role cannot post vouchers." },
     );
   }
+});
+
+test("vouchers are visible to people who enter them or review the books", () => {
+  assert.equal(canViewVouchers(["ACCOUNTS_ASSISTANT"]), true);
+  assert.equal(canViewVouchers(["AUDITOR"]), true);
+  assert.equal(canViewVouchers(["PROJECT_MANAGER"]), false);
 });

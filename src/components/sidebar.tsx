@@ -19,7 +19,7 @@ export function Sidebar({ userName, roleLabel }: { userName: string; roleLabel: 
   }
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex print:hidden">
       <div className="border-b border-slate-200 px-5 py-4">
         <p className="text-sm font-semibold text-slate-900">Exclusive Solutions</p>
         <p className="text-xs text-slate-500">ERP · Accounts</p>

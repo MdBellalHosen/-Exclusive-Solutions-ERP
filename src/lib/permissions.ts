@@ -85,6 +85,11 @@ export function can(roles: readonly RoleName[], permission: Permission): boolean
   return roles.some((role) => ROLE_PERMISSIONS[role].includes(permission));
 }
 
+/** Who may open the voucher list and voucher pages: people who enter them and people who review the books. */
+export function canViewVouchers(roles: readonly RoleName[]): boolean {
+  return can(roles, "documents.draft") || can(roles, "reports.view");
+}
+
 /** Roles that must use an authenticator app (PRD: 2FA for Admin and Accountant). */
 export const TWO_FACTOR_REQUIRED_ROLES: readonly RoleName[] = ["ADMIN", "ACCOUNTANT"];
 

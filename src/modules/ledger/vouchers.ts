@@ -66,6 +66,9 @@ function requireManualType(type: string): void {
 }
 
 async function findFiscalYear(tx: Tx, companyId: string, date: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new LedgerError("INVALID_INPUT", "Choose a valid date.");
+  }
   const day = toDbDate(date);
   const year = await tx.fiscalYear.findFirst({
     where: { companyId, startDate: { lte: day }, endDate: { gte: day } },

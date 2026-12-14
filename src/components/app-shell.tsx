@@ -9,7 +9,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
     <div className="flex min-h-screen">
       <Sidebar userName={user.name} roleLabel={roleLabel} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <header className="border-b border-slate-200 bg-white px-4 py-3 md:hidden print:hidden">
           <p className="text-sm font-semibold">Exclusive Solutions ERP</p>
           <p className="text-xs text-slate-500">
             {user.name} · {roleLabel}

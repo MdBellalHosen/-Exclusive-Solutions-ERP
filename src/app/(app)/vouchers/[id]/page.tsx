@@ -1,0 +1,174 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { formatDate, fromDbDate } from "@/lib/dates";
+import { prisma } from "@/lib/db";
+import { toBusinessDate } from "@/lib/fiscal-year";
+import { VOUCHER_TYPE_LABELS } from "@/lib/labels";
+import { amountInWords, formatTaka } from "@/lib/money";
+import { can, canPostVoucher, canViewVouchers } from "@/lib/permissions";
+import { requireUser } from "@/lib/session";
+import { getVoucher } from "@/modules/ledger/queries";
+import { VoucherActions } from "./voucher-actions";
+
+export const metadata: Metadata = { title: "Voucher" };
+
+function amountCell(value: { toString(): string }): string {
+  const text = value.toString();
+  return Number(text) === 0 ? "" : formatTaka(text, { symbol: false });
+}
+
+export default async function VoucherPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
+  if (!canViewVouchers(user.roles)) redirect("/?denied=1");
+
+  const { id } = await params;
+  const voucher = await getVoucher(prisma, DEFAULT_COMPANY_ID, id);
+  if (!voucher) notFound();
+
+  const total = voucher.totalAmount.toString();
+  const typeLabel = VOUCHER_TYPE_LABELS[voucher.type] ?? voucher.type;
+  const isOpen = voucher.status === "DRAFT" || voucher.status === "SUBMITTED";
+  const postCheck = isOpen
+    ? canPostVoucher({
+        actorId: user.id,
+        actorRoles: user.roles,
+        createdById: voucher.createdById,
+        voucherType: voucher.type,
+        amount: total,
+      })
+    : null;
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link href="/vouchers" className="text-sm text-slate-600 underline print:hidden">
+            ← Vouchers
+          </Link>
+          <p className="mt-2 text-sm font-medium text-slate-500 print:mt-0">Exclusive Solutions Ltd.</p>
+          <h1 className="text-2xl font-semibold">
+            {typeLabel} voucher {voucher.number ?? <span className="text-slate-400">(not numbered yet)</span>}
+          </h1>
+        </div>
+        <StatusBadge status={voucher.status} />
+      </header>
+
+      <dl className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <dt className="text-slate-500">Date</dt>
+          <dd className="font-medium tabular-nums">{formatDate(fromDbDate(voucher.date))}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">Reference</dt>
+          <dd className="font-medium">{voucher.reference ?? "None"}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">Entered by</dt>
+          <dd className="font-medium">{voucher.createdBy.name}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">{voucher.approvedBy ? "Approved by" : "Submitted by"}</dt>
+          <dd className="font-medium">{voucher.approvedBy?.name ?? voucher.submittedBy?.name ?? "None"}</dd>
+        </div>
+        {voucher.narration && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <dt className="text-slate-500">Narration</dt>
+            <dd className="font-medium">{voucher.narration}</dd>
+          </div>
+        )}
+        {voucher.reversalOf && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <dt className="text-slate-500">Reverses</dt>
+            <dd>
+              <Link href={`/vouchers/${voucher.reversalOf.id}`} className="font-medium text-brand-700 underline">
+                {voucher.reversalOf.number}
+              </Link>
+            </dd>
+          </div>
+        )}
+        {voucher.reversedBy && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <dt className="text-slate-500">Reversed by</dt>
+            <dd>
+              <Link href={`/vouchers/${voucher.reversedBy.id}`} className="font-medium text-brand-700 underline">
+                {voucher.reversedBy.number}
+              </Link>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[700px] text-sm">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-4 py-2">Account</th>
+              <th className="px-4 py-2">Party / project</th>
+              <th className="px-4 py-2">Note</th>
+              <th className="px-4 py-2 text-right">Debit (৳)</th>
+              <th className="px-4 py-2 text-right">Credit (৳)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {voucher.lines.map((line) => (
+              <tr key={line.id}>
+                <td className="px-4 py-2">
+                  <span className="tabular-nums text-slate-500">{line.account.code}</span> {line.account.name}
+                </td>
+                <td className="px-4 py-2 text-slate-600">
+                  {[line.party?.name, line.project && `${line.project.code} ${line.project.name}`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </td>
+                <td className="px-4 py-2 text-slate-600">{line.narration ?? ""}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{amountCell(line.debit)}</td>
+                <td className="px-4 py-2 text-right tabular-nums">{amountCell(line.credit)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-slate-200 bg-slate-50 font-semibold">
+            <tr>
+              <td className="px-4 py-2" colSpan={3}>
+                Total
+              </td>
+              <td className="px-4 py-2 text-right tabular-nums">{formatTaka(total, { symbol: false })}</td>
+              <td className="px-4 py-2 text-right tabular-nums">{formatTaka(total, { symbol: false })}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <p className="text-sm">
+        <span className="text-slate-500">In words: </span>
+        <span className="font-medium">{amountInWords(total)}</span>
+      </p>
+
+      {/* Signature lines for the printed voucher (PRD VCH-7). */}
+      <div className="hidden grid-cols-3 gap-8 pt-16 text-center text-sm print:grid">
+        <p className="border-t border-slate-400 pt-2">Prepared by</p>
+        <p className="border-t border-slate-400 pt-2">Checked by</p>
+        <p className="border-t border-slate-400 pt-2">Approved by</p>
+      </div>
+
+      <VoucherActions
+        id={voucher.id}
+        status={voucher.status}
+        canEdit={voucher.status === "DRAFT" && can(user.roles, "documents.draft")}
+        canSubmit={voucher.status === "DRAFT" && can(user.roles, "documents.draft")}
+        canCancel={isOpen && can(user.roles, "documents.draft")}
+        post={
+          postCheck
+            ? postCheck.allowed
+              ? { allowed: true, label: postCheck.needsApproval ? "Approve and post" : "Post to ledger" }
+              : { allowed: false, reason: postCheck.reason }
+            : null
+        }
+        canReverse={voucher.status === "POSTED" && !voucher.reversedBy && can(user.roles, "documents.post")}
+        today={toBusinessDate()}
+      />
+    </div>
+  );
+}

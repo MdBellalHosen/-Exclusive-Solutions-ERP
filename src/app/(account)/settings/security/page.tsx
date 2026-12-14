@@ -6,7 +6,7 @@ import { TwoFactorSetup } from "./two-factor-setup";
 export const metadata: Metadata = { title: "Security" };
 
 export default async function SecurityPage() {
-  const user = await requireUser();
+  const user = await requireUser({ allowMissingTwoFactor: true });
   const required = requiresTwoFactor(user.roles);
 
   return (
