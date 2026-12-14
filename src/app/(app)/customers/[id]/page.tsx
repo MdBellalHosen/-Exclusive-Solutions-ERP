@@ -58,6 +58,9 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               Record receipt
             </Link>
           )}
+          <Link href={`/customers/${customer.id}/statement`} className="text-sm text-slate-600 underline">
+            Statement
+          </Link>
           {canEdit && <CustomerActiveToggle id={customer.id} active={customer.active} />}
         </div>
       </header>
