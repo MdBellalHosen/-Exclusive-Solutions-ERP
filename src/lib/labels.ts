@@ -39,3 +39,32 @@ export const CUSTOMER_TYPE_LABELS: Record<string, string> = {
   INDUSTRIAL: "Industrial",
   GOVERNMENT: "Government / utility",
 };
+
+export const PROJECT_TYPE_LABELS: Record<string, string> = {
+  ROOFTOP: "Rooftop",
+  ON_GRID: "On-grid",
+  HYBRID: "Hybrid",
+  OFF_GRID: "Off-grid",
+  BIPV: "BIPV",
+  BESS: "Battery storage (BESS)",
+  UTILITY_SCALE: "Utility-scale",
+  EV_CHARGING: "EV charging",
+  CONSTRUCTION: "Construction",
+  OTHER: "Other",
+};
+
+export const PROJECT_STATUS_LABELS: Record<string, string> = {
+  PLANNED: "Planned",
+  RUNNING: "Running",
+  COMMISSIONED: "Commissioned",
+  CLOSED: "Closed",
+  CANCELLED: "Cancelled",
+};
+
+export const MILESTONE_TRIGGER_LABELS: Record<string, string> = {
+  ADVANCE: "Advance",
+  DELIVERY: "On delivery",
+  COMMISSIONING: "On commissioning",
+  RETENTION: "Retention (end of defect liability)",
+  OTHER: "Other",
+};

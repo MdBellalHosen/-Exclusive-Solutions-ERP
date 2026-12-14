@@ -1,4 +1,4 @@
-import { can, canViewVouchers, type RoleName } from "./permissions.ts";
+import { can, canViewVouchers, projectAccess, type RoleName } from "./permissions.ts";
 
 export type NavItem = {
   label: string;
@@ -20,10 +20,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Invoices", href: "/invoices", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Receipts", href: "/receipts", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Receivables aging", href: "/receivables", stage: "Weeks 4–5", available: true, show: booksReaders },
+  {
+    label: "Projects",
+    href: "/projects",
+    stage: "Weeks 4–5",
+    available: true,
+    show: (roles) => projectAccess(roles) !== "none",
+  },
   { label: "Purchases & payables", href: "/purchases", stage: "Weeks 6–7", available: false },
   { label: "Cash & bank", href: "/banking", stage: "Week 8", available: false },
   { label: "Expenses", href: "/expenses", stage: "Week 8", available: false },
-  { label: "Projects", href: "/projects", stage: "Weeks 9–10", available: false },
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: false },
   { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: false },
   { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true, show: booksReaders },

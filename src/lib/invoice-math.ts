@@ -32,7 +32,7 @@ export type InvoiceAmounts = {
 };
 
 /** Parses a non-negative decimal with up to `places` decimals into an integer of that scale. */
-function toScaled(value: AmountInput, places: number, label: string): bigint {
+export function toScaled(value: AmountInput, places: number, label: string): bigint {
   const text = (typeof value === "number" ? value.toFixed(places + 2) : String(value)).trim().replace(/,/g, "");
   const match = /^(\d*)(?:\.(\d*))?$/.exec(text);
   if (!match || (match[1] === "" && (match[2] ?? "") === "")) throw new RangeError(`${label} is not a number.`);
@@ -44,7 +44,7 @@ function toScaled(value: AmountInput, places: number, label: string): bigint {
 }
 
 /** a / b rounded half up, for non-negative a and positive b. */
-function divRound(a: bigint, b: bigint): bigint {
+export function divRound(a: bigint, b: bigint): bigint {
   return (a + b / 2n) / b;
 }
 

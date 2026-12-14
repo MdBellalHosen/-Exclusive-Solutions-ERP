@@ -9,6 +9,7 @@ import {
   isRole,
   needsAdminApproval,
   permissionsFor,
+  projectAccess,
   requiresTwoFactor,
 } from "./permissions.ts";
 
@@ -130,4 +131,13 @@ test("vouchers are visible to people who enter them or review the books", () => 
   assert.equal(canViewVouchers(["ACCOUNTS_ASSISTANT"]), true);
   assert.equal(canViewVouchers(["AUDITOR"]), true);
   assert.equal(canViewVouchers(["PROJECT_MANAGER"]), false);
+});
+
+test("project managers open only their own projects", () => {
+  assert.equal(projectAccess(["ACCOUNTANT"]), "all");
+  assert.equal(projectAccess(["ACCOUNTS_ASSISTANT"]), "all");
+  assert.equal(projectAccess(["AUDITOR"]), "all");
+  assert.equal(projectAccess(["PROJECT_MANAGER"]), "own");
+  assert.equal(projectAccess(["PROJECT_MANAGER", "ACCOUNTANT"]), "all");
+  assert.equal(projectAccess([]), "none");
 });
