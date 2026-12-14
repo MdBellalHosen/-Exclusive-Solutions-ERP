@@ -144,6 +144,11 @@ jobs:
           done
           curl -s -b assistant.txt http://localhost:3000/vouchers | grep -q 'No vouchers here yet'
           curl -s -b assistant.txt http://localhost:3000/vouchers/new | grep -q 'Bank account (main)'
+
+          echo "7. The chart of accounts opens, read-only for an assistant"
+          curl -s -b assistant.txt -o page.html -w "   /settings/accounts: %{http_code}\n" http://localhost:3000/settings/accounts
+          grep -q 'Accounts receivable' page.html
+          ! grep -q 'Add an account' page.html
           echo "Login smoke test passed."
 
       - name: Server log

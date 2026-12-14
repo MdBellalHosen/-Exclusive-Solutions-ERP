@@ -544,3 +544,59 @@ export async function reverseVoucher(
     return posted;
   });
 }
+
+/** Reference that marks the opening-balance journal (PRD COA-4). */
+export const OPENING_BALANCES_REFERENCE = "Opening balances";
+
+/**
+ * Posts the balances carried over from the old books as one journal voucher on
+ * the go-live date. Admin only, debit must equal credit, and it can be done once
+ * (reverse it to enter them again).
+ */
+export async function postOpeningBalances(
+  db: Db,
+  input: { companyId: string; date: string; lines: VoucherLineInput[] },
+  actor: Actor,
+): Promise<{ id: string; number: string }> {
+  requirePermission(actor, "settings.manage", "Only an Admin can enter opening balances.");
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.voucher.findFirst({
+      where: {
+        companyId: input.companyId,
+        reference: OPENING_BALANCES_REFERENCE,
+        status: "POSTED",
+        reversedBy: { is: null },
+      },
+    });
+    if (existing) {
+      throw new LedgerError(
+        "INVALID_INPUT",
+        `Opening balances were already posted as ${existing.number}. Reverse that voucher to enter them again.`,
+      );
+    }
+
+    const nonZero = cleanLines(input.lines).filter(
+      (line) => toPaisa(line.debit) !== 0n || toPaisa(line.credit) !== 0n,
+    );
+    const year = await findFiscalYear(tx, input.companyId, input.date);
+    const { lines, total } = await checkLines(tx, input.companyId, "JOURNAL", nonZero);
+
+    const voucher = await tx.voucher.create({
+      data: {
+        companyId: input.companyId,
+        fiscalYearId: year.id,
+        type: "JOURNAL",
+        date: toDbDate(input.date),
+        narration: "Opening balances brought forward from the previous books",
+        reference: OPENING_BALANCES_REFERENCE,
+        totalAmount: total,
+        createdById: actor.id,
+        lines: { create: lines.map((line, i) => ({ lineNo: i + 1, ...line })) },
+      },
+      include: { lines: { orderBy: { lineNo: "asc" } } },
+    });
+
+    return postInTransaction(tx, voucher, actor, { approved: false, allowInactive: false });
+  });
+}
