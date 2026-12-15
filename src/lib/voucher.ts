@@ -9,6 +9,7 @@ export const VOUCHER_PREFIX = {
   SALES: "SV",
   PURCHASE: "PU",
   CREDIT_NOTE: "CN",
+  DEBIT_NOTE: "DN",
 } as const;
 
 export type VoucherType = keyof typeof VOUCHER_PREFIX;

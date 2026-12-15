@@ -8,6 +8,7 @@ export const VOUCHER_TYPE_LABELS: Record<string, string> = {
   SALES: "Sales",
   PURCHASE: "Purchase",
   CREDIT_NOTE: "Credit note",
+  DEBIT_NOTE: "Debit note",
 };
 
 export const VOUCHER_TYPE_HELP: Record<string, string> = {
