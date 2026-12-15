@@ -39,7 +39,7 @@ export default async function ReconcilePage({
     if (error instanceof LedgerError) notFound();
     throw error;
   }
-  const canWork = can(user.roles, "documents.post");
+  const canWork = can(user.roles, "banking.reconcile");
   const bookAccounts = await prisma.account.findMany({
     where: { companyId: DEFAULT_COMPANY_ID, isGroup: false, active: true, type: { in: ["EXPENSE", "INCOME"] } },
     orderBy: { code: "asc" },

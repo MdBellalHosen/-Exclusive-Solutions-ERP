@@ -22,7 +22,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const paisa = (value: { toString(): string } | null | undefined) => toPaisa(value?.toString() ?? "0");
 
 function requireReconciling(actor: Actor) {
-  if (!can(actor.roles, "documents.post")) throw new LedgerError("NOT_ALLOWED", "Your role cannot reconcile bank accounts.");
+  if (!can(actor.roles, "banking.reconcile")) throw new LedgerError("NOT_ALLOWED", "Your role cannot reconcile bank accounts.");
 }
 
 async function bankAccount(db: Db | Tx, companyId: string, accountId: string) {
