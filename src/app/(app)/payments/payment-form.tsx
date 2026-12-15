@@ -55,6 +55,7 @@ export function PaymentForm({
     narration: "",
     advance: "",
     advanceAccountId: advanceAccounts[0]?.id ?? "",
+    charges: "",
   });
   const [rows, setRows] = useState(bills.map((bill) => ({ billId: bill.id, amount: "", vds: "", tds: "" })));
   const isSetOff = advanceAccounts.some((a) => a.id === header.paidFromAccountId);
@@ -99,9 +100,15 @@ export function PaymentForm({
       paid += value - tax;
     }
   });
-  paid += isSetOff ? 0n : paisa(header.advance);
+  paid += isSetOff ? 0n : paisa(header.advance) + paisa(header.charges);
 
-  const payload = JSON.stringify({ supplierId, ...header, advance: isSetOff ? "" : header.advance, allocations: rows });
+  const payload = JSON.stringify({
+    supplierId,
+    ...header,
+    advance: isSetOff ? "" : header.advance,
+    charges: isSetOff ? "" : header.charges,
+    allocations: rows,
+  });
 
   return (
     <form action={formAction} className="space-y-6">
@@ -135,6 +142,12 @@ export function PaymentForm({
           <label className={label}>
             Exchange rate <span className="font-normal text-slate-500">(৳ per {currency} today)</span>
             <input inputMode="decimal" value={header.fxRate} onChange={(e) => setHeader({ ...header, fxRate: e.target.value })} className={`mt-1 ${field} text-right`} />
+          </label>
+        )}
+        {!isSetOff && (
+          <label className={label}>
+            Bank / TT charge (৳) <span className="font-normal text-slate-500">(optional)</span>
+            <input inputMode="decimal" value={header.charges} onChange={(e) => setHeader({ ...header, charges: e.target.value })} className={`mt-1 ${field} text-right`} />
           </label>
         )}
         <label className={label}>

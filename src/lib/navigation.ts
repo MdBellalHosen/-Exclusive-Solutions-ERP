@@ -33,7 +33,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Supplier payments", href: "/payments", stage: "Weeks 6–7", available: true, show: booksReaders },
   { label: "Debit notes", href: "/debit-notes", stage: "Weeks 6–7", available: true, show: booksReaders },
   { label: "Payables aging", href: "/payables", stage: "Weeks 6–7", available: true, show: booksReaders },
-  { label: "Cash & bank", href: "/banking", stage: "Week 8", available: false },
+  { label: "Cash & bank", href: "/banking", stage: "Week 8", available: true, show: booksReaders },
   { label: "Expenses", href: "/expenses", stage: "Week 8", available: false },
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: false },
   { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: false },

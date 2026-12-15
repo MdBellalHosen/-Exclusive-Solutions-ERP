@@ -44,6 +44,7 @@ export function ReceiptForm({
     date: today,
     depositAccountId: depositAccounts[0]?.id ?? "",
     amountReceived: "",
+    charges: "",
     reference: "",
     narration: "",
   });
@@ -97,12 +98,21 @@ export function ReceiptForm({
           </select>
         </label>
         <label className="text-sm font-medium text-slate-700">
-          Money received (৳)
+          Money the customer paid (৳)
           <input
             required
             inputMode="decimal"
             value={header.amountReceived}
             onChange={(e) => setHeader({ ...header, amountReceived: e.target.value })}
+            className={`mt-1 ${field} text-right`}
+          />
+        </label>
+        <label className="text-sm font-medium text-slate-700">
+          Bank / wallet charge (৳) <span className="font-normal text-slate-500">(taken out, optional)</span>
+          <input
+            inputMode="decimal"
+            value={header.charges}
+            onChange={(e) => setHeader({ ...header, charges: e.target.value })}
             className={`mt-1 ${field} text-right`}
           />
         </label>
