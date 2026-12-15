@@ -455,6 +455,11 @@ export async function getBill(db: Db, companyId: string, billId: string) {
       voucher: { select: { id: true, number: true, postedAt: true } },
       createdBy: { select: { name: true } },
       importBill: { select: { id: true, number: true, supplier: { select: { name: true } } } },
+      debitNotes: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, number: true, status: true, date: true, direction: true, total: true },
+      },
     },
   });
 }

@@ -88,6 +88,15 @@ enum VoucherType {
   PURCHASE
   /// Posted from a credit note (Mushak 6.7); has its own unbroken serial.
   CREDIT_NOTE
+  /// Posted from a debit note on a purchase bill; has its own serial.
+  DEBIT_NOTE
+}
+
+enum DebitNoteDirection {
+  /// Goods returned or price cut: we owe the supplier less (their Mushak 6.7 credit note).
+  DECREASE
+  /// Price raised: we owe the supplier more (their Mushak 6.8 debit note).
+  INCREASE
 }
 
 enum CreditNoteReason {
@@ -207,6 +216,7 @@ model Company {
   invoices           Invoice[]
   creditNotes        CreditNote[]
   vdsCertificates    VdsCertificate[]
+  debitNotes         DebitNote[]
   bills              Bill[]
   allocations        Allocation[]
   cheques            Cheque[]
@@ -246,6 +256,7 @@ model User {
   lockedPeriods            FiscalPeriod[]   @relation("PeriodLockedBy")
   invoicesCreated          Invoice[]
   creditNotesCreated       CreditNote[]
+  debitNotesCreated        DebitNote[]
   billsCreated             Bill[]
   reconciliationsCompleted Reconciliation[]
   claimsSubmitted          ExpenseClaim[]   @relation("ClaimSubmittedBy")
@@ -621,6 +632,7 @@ model Voucher {
   invoice      Invoice?
   creditNote   CreditNote?
   vdsCertificate VdsCertificate?
+  debitNote    DebitNote?
   bill         Bill?
   cheques      Cheque[]
   expenseClaim ExpenseClaim?
@@ -862,6 +874,7 @@ model Bill {
   landedCosts Bill[]       @relation("LandedCosts")
   lines       BillLine[]
   allocations Allocation[]
+  debitNotes  DebitNote[]
 
   @@unique([companyId, number])
   @@index([companyId, supplierId])
@@ -890,9 +903,63 @@ model BillLine {
   vatRate        TaxRate? @relation(fields: [vatRateId], references: [id])
   expenseAccount Account  @relation(fields: [expenseAccountId], references: [id])
   project        Project? @relation(fields: [projectId], references: [id])
+  debitLines     DebitNoteLine[]
 
   @@unique([billId, lineNo])
   @@map("bill_lines")
+}
+
+/// A change to a posted purchase bill (PRD AP-7): a decrease for goods returned or a price cut,
+/// or an increase when the supplier raises the price. Posted with its own serial (DN-2627-00001).
+model DebitNote {
+  id            String             @id @default(cuid())
+  companyId     String             @map("company_id")
+  number        String
+  billId        String             @map("bill_id")
+  date          DateTime           @db.Date
+  direction     DebitNoteDirection
+  reason        String
+  /// The supplier's Mushak 6.7 credit note or 6.8 debit note number.
+  supplierDocNo String?            @map("supplier_doc_no")
+  status        DocumentStatus     @default(DRAFT)
+  /// Value changed before VAT.
+  subtotal      Decimal            @default(0) @db.Decimal(18, 2)
+  vatTotal      Decimal            @default(0) @map("vat_total") @db.Decimal(18, 2)
+  total         Decimal            @default(0) @db.Decimal(18, 2)
+  voucherId     String?            @unique @map("voucher_id")
+  createdById   String             @map("created_by_id")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  company   Company         @relation(fields: [companyId], references: [id])
+  bill      Bill            @relation(fields: [billId], references: [id])
+  voucher   Voucher?        @relation(fields: [voucherId], references: [id])
+  createdBy User            @relation(fields: [createdById], references: [id])
+  lines     DebitNoteLine[]
+
+  @@unique([companyId, number])
+  @@index([billId])
+  @@map("debit_notes")
+}
+
+model DebitNoteLine {
+  id          String   @id @default(cuid())
+  debitNoteId String   @map("debit_note_id")
+  lineNo      Int      @map("line_no")
+  /// The bill line changed; its account, project and VAT rate apply.
+  billLineId  String   @map("bill_line_id")
+  /// Quantity returned, when goods go back.
+  quantity    Decimal? @db.Decimal(18, 3)
+  /// Value changed before VAT.
+  amount      Decimal  @db.Decimal(18, 2)
+  vatAmount   Decimal  @default(0) @map("vat_amount") @db.Decimal(18, 2)
+  lineTotal   Decimal  @map("line_total") @db.Decimal(18, 2)
+
+  debitNote DebitNote @relation(fields: [debitNoteId], references: [id], onDelete: Cascade)
+  billLine  BillLine  @relation(fields: [billLineId], references: [id])
+
+  @@unique([debitNoteId, lineNo])
+  @@map("debit_note_lines")
 }
 
 /// Links a receipt or payment voucher to the invoices or bills it settles,

@@ -196,6 +196,8 @@ jobs:
           grep -q 'Add a supplier first' page.html
           curl -s -b assistant.txt -o page.html -w "   /payments: %{http_code}\n" http://localhost:3000/payments
           grep -q 'No supplier payments yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /debit-notes: %{http_code}\n" http://localhost:3000/debit-notes
+          grep -q 'No debit notes yet' page.html
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'

@@ -180,6 +180,33 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         <p className="text-xs text-slate-500">Entered by {bill.createdBy.name}.</p>
       </article>
 
+      {(bill.debitNotes.length > 0 || (posted && !foreign && canDraft)) && (
+        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Debit notes</h2>
+            {posted && !foreign && canDraft && (
+              <Link href={`/debit-notes/new?bill=${bill.id}`} className="text-brand-700 underline">
+                New debit note (return, price cut or rise)
+              </Link>
+            )}
+          </div>
+          {bill.debitNotes.length === 0 ? (
+            <p className="text-slate-600">None.</p>
+          ) : (
+            <ul className="space-y-1">
+              {bill.debitNotes.map((note) => (
+                <li key={note.id} className="tabular-nums">
+                  <Link href={`/debit-notes/${note.id}`} className="font-medium text-brand-700 underline">
+                    {note.status === "POSTED" ? note.number : "Draft"}
+                  </Link>{" "}
+                  of {formatDate(fromDbDate(note.date))}: {note.direction === "DECREASE" ? "less" : "more"} by {formatTaka(note.total.toString())}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       {landed && (
         <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 print:hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

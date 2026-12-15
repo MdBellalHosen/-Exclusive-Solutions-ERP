@@ -209,6 +209,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
           voucher.type !== "SALES" &&
           voucher.type !== "PURCHASE" &&
           voucher.type !== "CREDIT_NOTE" &&
+          voucher.type !== "DEBIT_NOTE" &&
           can(user.roles, "documents.post")
         }
         today={toBusinessDate()}
