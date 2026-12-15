@@ -204,6 +204,13 @@ jobs:
           grep -q 'Cash in hand' page.html
           curl -s -b assistant.txt -o page.html -w "   /cheques: %{http_code}\n" http://localhost:3000/cheques
           grep -q 'No cheques due this week' page.html
+          curl -s -b assistant.txt -o page.html -w "   /expenses: %{http_code}\n" http://localhost:3000/expenses
+          grep -q 'No expenses yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /expenses/new: %{http_code}\n" http://localhost:3000/expenses/new
+          grep -q 'Submit for approval' page.html
+          curl -s -b assistant.txt -o page.html -w "   /employees: %{http_code}\n" http://localhost:3000/employees
+          grep -q 'No employees yet' page.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b assistant.txt http://localhost:3000/attachments/missing)" = 404
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'

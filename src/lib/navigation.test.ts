@@ -29,3 +29,12 @@ test("people see only the links their role can open", () => {
   assert.ok(labels(["PROJECT_MANAGER"]).includes("Projects"));
   assert.ok(!labels([]).includes("Projects"));
 });
+
+test("field staff reach expenses but not the employees' advances", () => {
+  const labels = (roles: Parameters<typeof navItemsFor>[0]) => navItemsFor(roles).map((item) => item.label);
+  assert.ok(labels(["PROJECT_MANAGER"]).includes("Expenses"));
+  assert.ok(!labels(["PROJECT_MANAGER"]).includes("Employees"));
+  assert.ok(labels(["AUDITOR"]).includes("Expenses"));
+  assert.ok(labels(["ACCOUNTS_ASSISTANT"]).includes("Employees"));
+  assert.ok(!labels([]).includes("Expenses"));
+});

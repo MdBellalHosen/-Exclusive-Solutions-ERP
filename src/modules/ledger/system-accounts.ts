@@ -21,6 +21,7 @@ export const SYSTEM_ACCOUNT_CODES = {
   fxGain: "4910",
   fxLoss: "6910",
   bankCharges: "6600",
+  staffAdvances: "1230",
 } as const;
 
 export type SystemAccount = keyof typeof SYSTEM_ACCOUNT_CODES;
