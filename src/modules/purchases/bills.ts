@@ -13,6 +13,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { billAmounts } from "../../lib/bill-math.ts";
+import { IMPORT_TAX_ACCOUNTS, isImportTax, LANDED_COST_TYPES, perUnit, spreadByValue, type LandedCostType } from "../../lib/landed-cost.ts";
 import { fromDbDate, toDbDate } from "../../lib/dates.ts";
 import { toScaled } from "../../lib/invoice-math.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
@@ -33,6 +34,8 @@ export type BillLineInput = {
   accountId: string;
   /** Overrides the bill's project for this line. */
   projectId?: string | null;
+  /** On a landed-cost bill: what the line pays for (freight, duty, import VAT…). */
+  costType?: string | null;
 };
 
 export type BillInput = {
@@ -45,6 +48,8 @@ export type BillInput = {
   dueDate?: string | null;
   /** Taka per unit of the supplier's currency; foreign bills only. */
   fxRate?: string | null;
+  /** Makes this a landed-cost bill for the goods on a posted foreign bill. */
+  importBillId?: string | null;
   notes?: string | null;
   lines: BillLineInput[];
 };
@@ -103,11 +108,23 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
     }
   }
 
-  const projectId = input.projectId?.trim() || null;
-  await checkProject(tx, input.companyId, projectId, "Bill");
-
   const currency = supplier.currency;
   const foreign = currency !== "BDT";
+
+  const importBillId = input.importBillId?.trim() || null;
+  const importBill = importBillId ? await tx.bill.findFirst({ where: { id: importBillId, companyId: input.companyId } }) : null;
+  if (importBillId) {
+    if (!importBill || importBill.status !== "POSTED" || importBill.currency === "BDT") {
+      throw new LedgerError("INVALID_INPUT", "Choose the posted foreign bill whose goods these costs belong to.");
+    }
+    if (foreign) {
+      throw new LedgerError("INVALID_INPUT", "Landed costs are paid in Taka: enter them from a local supplier, C&F agent or customs.");
+    }
+  }
+
+  // A landed-cost bill belongs to the import's project unless another is chosen.
+  const projectId = input.projectId?.trim() || importBill?.projectId || null;
+  await checkProject(tx, input.companyId, projectId, "Bill");
   let fxRate = "1";
   if (foreign) {
     try {
@@ -127,6 +144,11 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
   const accountIds = [...new Set(input.lines.map((line) => line.accountId))];
   const accounts = await tx.account.findMany({ where: { companyId: input.companyId, id: { in: accountIds } } });
   const accountById = new Map(accounts.map((account) => [account.id, account]));
+  const taxAccounts = importBill
+    ? await tx.account.findMany({
+        where: { companyId: input.companyId, code: { in: [...new Set(Object.values(IMPORT_TAX_ACCOUNTS))] }, active: true, isGroup: false },
+      })
+    : [];
   const rateIds = [...new Set(input.lines.flatMap((line) => (line.vatRateId ? [line.vatRateId] : [])))];
   const rates = await tx.taxRate.findMany({ where: { companyId: input.companyId, id: { in: rateIds } } });
   const rateById = new Map(rates.map((rate) => [rate.id, rate]));
@@ -138,6 +160,22 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
     const description = line.description.trim();
     if (!description) throw new LedgerError("INVALID_INPUT", `${label}: describe what was bought.`);
     if (description.length > 300) throw new LedgerError("INVALID_INPUT", `${label}: keep the description under 300 characters.`);
+
+    const costType = line.costType?.trim() || null;
+    if (importBill && !(LANDED_COST_TYPES as readonly string[]).includes(costType ?? "")) {
+      throw new LedgerError("INVALID_INPUT", `${label}: choose what the cost is for (freight, duty, import VAT…).`);
+    }
+    if (!importBill && costType) {
+      throw new LedgerError("INVALID_INPUT", `${label}: only a landed-cost bill has cost types.`);
+    }
+    if (isImportTax(costType)) {
+      const code = IMPORT_TAX_ACCOUNTS[costType as LandedCostType];
+      const taxAccount = taxAccounts.find((a) => a.code === code);
+      if (!taxAccount) throw new LedgerError("INVALID_ACCOUNT", `${label}: account ${code} is missing or inactive.`);
+      if (line.vatRateId) throw new LedgerError("INVALID_INPUT", `${label}: a tax paid at import carries no VAT of its own.`);
+      checked.push({ line, description, account: taxAccount, rate: null, projectId: null, costType });
+      continue;
+    }
 
     const account = accountById.get(line.accountId);
     const usable =
@@ -171,7 +209,7 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
 
     const lineProject = line.projectId?.trim() || null;
     await checkProject(tx, input.companyId, lineProject, label);
-    checked.push({ line, description, account: account!, rate, projectId: lineProject });
+    checked.push({ line, description, account: account!, rate, projectId: lineProject, costType });
   }
 
   let amounts;
@@ -195,6 +233,8 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
     lineTotal: amounts.lines[i].total,
     expenseAccountId: c.account.id,
     projectId: c.projectId,
+    costType: c.costType as LandedCostType | null,
+    isLandedCost: Boolean(importBill && c.costType && !isImportTax(c.costType)),
   }));
 
   return {
@@ -207,6 +247,8 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
       dueDate: dueDate ? toDbDate(dueDate) : null,
       currency,
       fxRate,
+      isImport: Boolean(importBill),
+      importBillId: importBill?.id ?? null,
       foreignTotal: amounts.foreignTotal,
       subtotal: amounts.subtotal,
       vatTotal: amounts.vatTotal,
@@ -301,6 +343,7 @@ export async function postBill(
         date: fromDbDate(bill.date),
         dueDate: bill.dueDate ? fromDbDate(bill.dueDate) : null,
         fxRate: bill.fxRate.toString(),
+        importBillId: bill.importBillId,
         notes: bill.notes,
         lines: bill.lines.map((line) => ({
           description: line.description,
@@ -309,6 +352,7 @@ export async function postBill(
           vatRateId: line.vatRateId,
           accountId: line.expenseAccountId,
           projectId: line.projectId,
+          costType: line.costType,
         })),
       },
       billId,
@@ -325,7 +369,8 @@ export async function postBill(
       return {
         accountId: line.expenseAccountId,
         debit: fromPaisa(cost),
-        projectId: line.projectId ?? bill.projectId,
+        // Taxes paid at import are claimed back, so they are not project cost.
+        projectId: isImportTax(line.costType) ? null : (line.projectId ?? bill.projectId),
         partyId: supplier.id,
         narration: line.description,
       };
@@ -409,6 +454,97 @@ export async function getBill(db: Db, companyId: string, billId: string) {
       project: { select: { id: true, code: true, name: true } },
       voucher: { select: { id: true, number: true, postedAt: true } },
       createdBy: { select: { name: true } },
+      importBill: { select: { id: true, number: true, supplier: { select: { name: true } } } },
     },
   });
+}
+
+/**
+ * The landed cost of the goods on a foreign bill (PRD AP-5): their value in Taka plus the costs
+ * on posted landed-cost bills, spread over the lines by value, with the cost per unit.
+ * Import VAT, AT and AIT are listed apart: they are claimed back, not cost.
+ */
+export async function landedCostSummary(db: Db, companyId: string, importBillId: string) {
+  const bill = await db.bill.findFirst({
+    where: { id: importBillId, companyId },
+    include: {
+      lines: { orderBy: { lineNo: "asc" } },
+      landedCosts: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        include: { supplier: { select: { name: true, bin: true, isForeign: true } }, lines: true },
+      },
+    },
+  });
+  if (!bill || bill.currency === "BDT") return null;
+
+  const values = billAmounts(
+    bill.lines.map((line) => ({ quantity: line.quantity.toString(), unitPrice: line.unitPrice.toString() })),
+    bill.currency,
+    bill.fxRate.toString(),
+  ).lines.map((line) => line.netBdt);
+
+  let capitalized = 0n;
+  const taxes = { importVat: 0n, advanceTax: 0n, advanceIncomeTax: 0n };
+  const byType = new Map<string, bigint>();
+  for (const landed of bill.landedCosts) {
+    if (landed.status !== "POSTED") continue;
+    const claimable = inputVatClaimable(landed.supplier, landed.supplierInvoiceNo);
+    for (const line of landed.lines) {
+      const net = toPaisa(line.lineTotal.toString()) - toPaisa(line.vatAmount.toString());
+      if (line.costType === "IMPORT_VAT") taxes.importVat += net;
+      else if (line.costType === "ADVANCE_TAX") taxes.advanceTax += net;
+      else if (line.costType === "ADVANCE_INCOME_TAX") taxes.advanceIncomeTax += net;
+      else {
+        const cost = net + (claimable ? 0n : toPaisa(line.vatAmount.toString()));
+        capitalized += cost;
+        const type = line.costType ?? "OTHER";
+        byType.set(type, (byType.get(type) ?? 0n) + cost);
+      }
+    }
+  }
+
+  const shares = spreadByValue(fromPaisa(capitalized), values);
+  const equipmentValue = values.reduce((sum, value) => sum + toPaisa(value), 0n);
+  return {
+    currency: bill.currency,
+    equipmentValue: fromPaisa(equipmentValue),
+    capitalized: fromPaisa(capitalized),
+    landedTotal: fromPaisa(equipmentValue + capitalized),
+    importVat: fromPaisa(taxes.importVat),
+    advanceTax: fromPaisa(taxes.advanceTax),
+    advanceIncomeTax: fromPaisa(taxes.advanceIncomeTax),
+    taxesClaimed: fromPaisa(taxes.importVat + taxes.advanceTax + taxes.advanceIncomeTax),
+    byType: [...byType.entries()].map(([type, amount]) => ({ type, amount: fromPaisa(amount) })),
+    lines: bill.lines.map((line, i) => ({
+      description: line.description,
+      quantity: line.quantity.toString(),
+      value: values[i],
+      share: shares[i],
+      landed: fromPaisa(toPaisa(values[i]) + toPaisa(shares[i])),
+      perUnit: perUnit(values[i], shares[i], line.quantity.toString()),
+    })),
+    bills: bill.landedCosts.map((landed) => ({
+      id: landed.id,
+      number: landed.number,
+      status: landed.status,
+      supplier: landed.supplier.name,
+      total: landed.total.toString(),
+    })),
+  };
+}
+
+/** Posted foreign bills, newest first: the imports a landed-cost bill can belong to. */
+export async function importBillOptions(db: Db, companyId: string) {
+  const bills = await db.bill.findMany({
+    where: { companyId, status: "POSTED", currency: { not: "BDT" } },
+    orderBy: [{ date: "desc" }],
+    take: 100,
+    select: { id: true, number: true, supplierInvoiceNo: true, currency: true, foreignTotal: true, projectId: true, supplier: { select: { name: true } } },
+  });
+  return bills.map((bill) => ({
+    id: bill.id,
+    projectId: bill.projectId,
+    label: `${bill.number} · ${bill.supplier.name} · ${bill.currency} ${bill.foreignTotal?.toString() ?? ""}${bill.supplierInvoiceNo ? ` · ${bill.supplierInvoiceNo}` : ""}`,
+  }));
 }

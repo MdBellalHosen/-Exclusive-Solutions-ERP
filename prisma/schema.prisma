@@ -97,6 +97,22 @@ enum CreditNoteReason {
   OTHER
 }
 
+/// What a line of a landed-cost bill pays for, on goods imported under a foreign bill.
+enum LandedCostType {
+  FREIGHT
+  INSURANCE
+  CUSTOMS_DUTY
+  REGULATORY_DUTY
+  SUPPLEMENTARY_DUTY
+  IMPORT_VAT
+  ADVANCE_TAX
+  ADVANCE_INCOME_TAX
+  CF_AGENT
+  PORT_CHARGES
+  BANK_CHARGES
+  OTHER
+}
+
 enum VoucherStatus {
   DRAFT
   SUBMITTED
@@ -822,6 +838,8 @@ model Bill {
   dueDate           DateTime?      @map("due_date") @db.Date
   status            DocumentStatus @default(DRAFT)
   isImport          Boolean        @default(false) @map("is_import")
+  /// For a landed-cost bill: the foreign bill whose goods these costs belong to.
+  importBillId      String?        @map("import_bill_id")
   currency          String         @default("BDT") @db.Char(3)
   fxRate            Decimal        @default(1) @map("fx_rate") @db.Decimal(18, 6)
   foreignTotal      Decimal?       @map("foreign_total") @db.Decimal(18, 2)
@@ -840,11 +858,14 @@ model Bill {
   project     Project?     @relation(fields: [projectId], references: [id])
   voucher     Voucher?     @relation(fields: [voucherId], references: [id])
   createdBy   User         @relation(fields: [createdById], references: [id])
+  importBill  Bill?        @relation("LandedCosts", fields: [importBillId], references: [id])
+  landedCosts Bill[]       @relation("LandedCosts")
   lines       BillLine[]
   allocations Allocation[]
 
   @@unique([companyId, number])
   @@index([companyId, supplierId])
+  @@index([importBillId])
   @@map("bills")
 }
 
@@ -862,6 +883,8 @@ model BillLine {
   projectId        String?  @map("project_id")
   /// Freight, duty, C&F and similar costs added to equipment cost.
   isLandedCost     Boolean  @default(false) @map("is_landed_cost")
+  /// On a landed-cost bill: what the line pays for.
+  costType         LandedCostType? @map("cost_type")
 
   bill           Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
   vatRate        TaxRate? @relation(fields: [vatRateId], references: [id])

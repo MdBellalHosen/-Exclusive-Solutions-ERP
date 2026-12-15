@@ -9,6 +9,8 @@ export type BillFormLine = {
   vatRateId: string;
   accountId: string;
   projectId: string;
+  /** Landed-cost bills only. */
+  costType: string;
 };
 
 export type BillFormValues = {
@@ -18,6 +20,7 @@ export type BillFormValues = {
   date: string;
   dueDate: string;
   fxRate: string;
+  importBillId: string;
   notes: string;
   lines: BillFormLine[];
 };
@@ -50,6 +53,7 @@ export function parseBillPayload(raw: unknown): { ok: true; value: BillFormValue
       vatRateId: text(line.vatRateId),
       accountId: text(line.accountId),
       projectId: text(line.projectId),
+      costType: text(line.costType),
     };
     if (!value.description && !value.unitPrice) continue; // a blank row
     lines.push(value);
@@ -64,6 +68,7 @@ export function parseBillPayload(raw: unknown): { ok: true; value: BillFormValue
       date: text(form.date),
       dueDate: text(form.dueDate),
       fxRate: text(form.fxRate),
+      importBillId: text(form.importBillId),
       notes: text(form.notes),
       lines,
     },

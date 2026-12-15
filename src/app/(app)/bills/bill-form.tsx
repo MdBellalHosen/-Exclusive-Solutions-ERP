@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { billAmounts } from "@/lib/bill-math";
+import { isImportTax, LANDED_COST_TYPES } from "@/lib/landed-cost";
 import type { BillFormLine, BillFormValues } from "@/lib/bill-form";
 import { formatTaka } from "@/lib/money";
 import { saveBillAction } from "./actions";
@@ -13,6 +14,21 @@ const field =
   "block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
 const label = "text-sm font-medium text-slate-700";
 const hint = "font-normal text-slate-500";
+
+const COST_TYPE_LABELS: Record<string, string> = {
+  FREIGHT: "Freight",
+  INSURANCE: "Insurance",
+  CUSTOMS_DUTY: "Customs duty (CD)",
+  REGULATORY_DUTY: "Regulatory duty (RD)",
+  SUPPLEMENTARY_DUTY: "Supplementary duty (SD)",
+  IMPORT_VAT: "Import VAT (claimed)",
+  ADVANCE_TAX: "Advance tax AT (claimed)",
+  ADVANCE_INCOME_TAX: "Advance income tax AIT (claimed)",
+  CF_AGENT: "C&F agent commission",
+  PORT_CHARGES: "Port and shipping charges",
+  BANK_CHARGES: "LC and bank charges",
+  OTHER: "Other import cost",
+};
 
 export function BillForm({
   options,
@@ -26,15 +42,18 @@ export function BillForm({
   initial?: BillFormValues;
 }) {
   const [state, formAction, pending] = useActionState(saveBillAction, undefined);
-  const defaultAccount = options.accounts.find((a) => a.code === "5100")?.id ?? options.accounts[0]?.id ?? "";
-  const blankLine = (key: number): Line => ({
+  const accountByCode = (code: string) => options.accounts.find((a) => a.code === code)?.id;
+  const defaultAccount = accountByCode("5100") ?? options.accounts[0]?.id ?? "";
+  const importCostAccount = accountByCode("5200") ?? defaultAccount;
+  const blankLine = (key: number, landed = false): Line => ({
     key,
     description: "",
     quantity: "1",
     unitPrice: "",
     vatRateId: "",
-    accountId: defaultAccount,
+    accountId: landed ? importCostAccount : defaultAccount,
     projectId: "",
+    costType: landed ? "FREIGHT" : "",
   });
 
   const [header, setHeader] = useState({
@@ -44,10 +63,12 @@ export function BillForm({
     date: initial?.date ?? today,
     dueDate: initial?.dueDate ?? "",
     fxRate: initial?.fxRate ?? "",
+    importBillId: initial?.importBillId ?? "",
     notes: initial?.notes ?? "",
   });
+  const landed = Boolean(header.importBillId);
   const [lines, setLines] = useState<Line[]>(() =>
-    initial?.lines.length ? initial.lines.map((line, i) => ({ ...line, key: i })) : [blankLine(0)],
+    initial?.lines.length ? initial.lines.map((line, i) => ({ ...line, key: i })) : [blankLine(0, Boolean(initial?.importBillId))],
   );
   const [nextKey, setNextKey] = useState(lines.length);
 
@@ -60,7 +81,11 @@ export function BillForm({
   let totals = null;
   try {
     totals = billAmounts(
-      lines.map((line) => ({ quantity: line.quantity || "0", unitPrice: line.unitPrice || "0", vatRate: foreign ? null : rateOf(line.vatRateId) })),
+      lines.map((line) => ({
+        quantity: line.quantity || "0",
+        unitPrice: line.unitPrice || "0",
+        vatRate: foreign || (landed && isImportTax(line.costType)) ? null : rateOf(line.vatRateId),
+      })),
       currency,
       foreign ? header.fxRate : null,
     );
@@ -78,9 +103,10 @@ export function BillForm({
       description: line.description,
       quantity: line.quantity,
       unitPrice: line.unitPrice,
-      vatRateId: foreign ? "" : line.vatRateId,
+      vatRateId: foreign || (landed && isImportTax(line.costType)) ? "" : line.vatRateId,
       accountId: line.accountId,
       projectId: line.projectId,
+      costType: landed ? line.costType : "",
     })),
   });
 
@@ -149,6 +175,31 @@ export function BillForm({
           Notes
           <input value={header.notes} onChange={(e) => setHeader({ ...header, notes: e.target.value })} className={`mt-1 ${field}`} />
         </label>
+        {options.imports.length > 0 && !foreign && (
+          <label className={`${label} sm:col-span-2`}>
+            Landed cost for import <span className={hint}>(freight, duty, C&amp;F…)</span>
+            <select
+              value={header.importBillId}
+              onChange={(e) => {
+                const chosen = options.imports.find((bill) => bill.id === e.target.value);
+                setHeader({ ...header, importBillId: e.target.value, projectId: header.projectId || chosen?.projectId || "" });
+                if (e.target.value) {
+                  setLines((current) =>
+                    current.map((line) => (line.costType ? line : { ...line, costType: "FREIGHT", accountId: importCostAccount })),
+                  );
+                }
+              }}
+              className={`mt-1 ${field}`}
+            >
+              <option value="">Not a landed-cost bill</option>
+              {options.imports.map((bill) => (
+                <option key={bill.id} value={bill.id}>
+                  {bill.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {supplier && !foreign && (
           <p className={`text-xs sm:col-span-2 lg:col-span-4 ${claimable ? "text-green-700" : "text-amber-800"}`}>
             {claimable
@@ -162,6 +213,7 @@ export function BillForm({
         <table className="w-full min-w-[1100px] text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
+              {landed && <th className="w-52 px-2 py-2">Cost</th>}
               <th className="px-2 py-2">Description</th>
               <th className="w-24 px-2 py-2 text-right">Qty</th>
               <th className="w-32 px-2 py-2 text-right">Unit price {foreign ? currency : "৳"}</th>
@@ -179,6 +231,22 @@ export function BillForm({
               const amounts = totals?.lines[i];
               return (
                 <tr key={line.key}>
+                  {landed && (
+                    <td className="px-2 py-2">
+                      <select
+                        aria-label={`Line ${i + 1} cost`}
+                        value={line.costType}
+                        onChange={(e) => update(line.key, { costType: e.target.value })}
+                        className={field}
+                      >
+                        {LANDED_COST_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {COST_TYPE_LABELS[type]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
                   <td className="px-2 py-2">
                     <input aria-label={`Line ${i + 1} description`} value={line.description} onChange={(e) => update(line.key, { description: e.target.value })} className={field} />
                   </td>
@@ -188,7 +256,10 @@ export function BillForm({
                   <td className="px-2 py-2">
                     <input aria-label={`Line ${i + 1} unit price`} inputMode="decimal" value={line.unitPrice} onChange={(e) => update(line.key, { unitPrice: e.target.value })} className={`${field} text-right`} />
                   </td>
-                  {!foreign && (
+                  {!foreign && landed && isImportTax(line.costType) && (
+                    <td className="px-2 py-2 text-xs text-slate-500">None</td>
+                  )}
+                  {!foreign && !(landed && isImportTax(line.costType)) && (
                     <td className="px-2 py-2">
                       <select aria-label={`Line ${i + 1} VAT`} value={line.vatRateId} onChange={(e) => update(line.key, { vatRateId: e.target.value })} className={field}>
                         <option value="">No VAT</option>
@@ -201,13 +272,19 @@ export function BillForm({
                     </td>
                   )}
                   <td className="px-2 py-2">
-                    <select aria-label={`Line ${i + 1} account`} value={line.accountId} onChange={(e) => update(line.key, { accountId: e.target.value })} className={field}>
-                      {options.accounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.label}
-                        </option>
-                      ))}
-                    </select>
+                    {landed && isImportTax(line.costType) ? (
+                      <span className="text-xs text-slate-600">
+                        {line.costType === "ADVANCE_INCOME_TAX" ? "1440 Advance income tax paid" : "1410 Input VAT"}
+                      </span>
+                    ) : (
+                      <select aria-label={`Line ${i + 1} account`} value={line.accountId} onChange={(e) => update(line.key, { accountId: e.target.value })} className={field}>
+                        {options.accounts.map((account) => (
+                          <option key={account.id} value={account.id}>
+                            {account.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </td>
                   <td className="px-2 py-2">
                     <select aria-label={`Line ${i + 1} project`} value={line.projectId} onChange={(e) => update(line.key, { projectId: e.target.value })} className={field}>
@@ -242,7 +319,7 @@ export function BillForm({
           <button
             type="button"
             onClick={() => {
-              setLines((current) => [...current, blankLine(nextKey)]);
+              setLines((current) => [...current, blankLine(nextKey, landed)]);
               setNextKey((key) => key + 1);
             }}
             className="text-sm text-brand-700 underline"
