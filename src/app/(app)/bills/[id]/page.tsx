@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { formatTaka } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
-import { getBill, inputVatClaimable } from "@/modules/purchases/bills";
+import { getBill, inputVatClaimable, landedCostSummary } from "@/modules/purchases/bills";
 import { BillActions } from "./bill-actions";
 
 export const metadata: Metadata = { title: "Bill" };
@@ -24,6 +24,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const posted = bill.status === "POSTED";
   const foreign = bill.currency !== "BDT";
   const claimable = inputVatClaimable(bill.supplier, bill.supplierInvoiceNo);
+  const landed = foreign && posted ? await landedCostSummary(prisma, DEFAULT_COMPANY_ID, bill.id) : null;
+  const canDraft = can(user.roles, "documents.draft");
 
   return (
     <div className="space-y-6">
@@ -85,6 +87,15 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                 {claimable ? "Input VAT claimed" : "VAT added to the cost (no BIN or Mushak 6.3 number)"}
               </p>
             )}
+            {bill.importBill && (
+              <p className="mt-1">
+                Landed cost for{" "}
+                <Link href={`/bills/${bill.importBill.id}`} className="font-medium hover:underline">
+                  {bill.importBill.number}
+                </Link>{" "}
+                ({bill.importBill.supplier.name})
+              </p>
+            )}
             {bill.project && (
               <p className="mt-1">
                 Project:{" "}
@@ -115,6 +126,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
                   <td className="px-2 py-2 tabular-nums">{line.lineNo}</td>
                   <td className="px-2 py-2">
                     {line.description}
+                    {line.costType && <span className="text-xs text-slate-500"> · {line.costType.replaceAll("_", " ").toLowerCase()}</span>}
                     {line.project && <span className="text-xs text-slate-500"> · {line.project.code}</span>}
                   </td>
                   <td className="px-2 py-2 text-slate-600">
@@ -167,6 +179,73 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         {bill.notes && <p className="text-sm text-slate-600">{bill.notes}</p>}
         <p className="text-xs text-slate-500">Entered by {bill.createdBy.name}.</p>
       </article>
+
+      {landed && (
+        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 print:hidden">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">Landed cost</h2>
+            {canDraft && (
+              <Link href={`/bills/new?import=${bill.id}`} className="text-sm text-brand-700 underline">
+                Add a landed-cost bill (freight, duty, C&amp;F…)
+              </Link>
+            )}
+          </div>
+          <dl className="grid gap-3 text-sm sm:grid-cols-4">
+            {[
+              ["Equipment value", landed.equipmentValue],
+              ["Import costs added", landed.capitalized],
+              ["Landed cost", landed.landedTotal],
+              ["Import VAT, AT and AIT claimed", landed.taxesClaimed],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-slate-500">{label}</dt>
+                <dd className="text-base font-semibold tabular-nums">{formatTaka(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="py-2 pr-2">Item</th>
+                  <th className="px-2 py-2 text-right">Qty</th>
+                  <th className="px-2 py-2 text-right">Value ৳</th>
+                  <th className="px-2 py-2 text-right">Import costs ৳</th>
+                  <th className="px-2 py-2 text-right">Landed ৳</th>
+                  <th className="py-2 pl-2 text-right">Per unit ৳</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {landed.lines.map((line, i) => (
+                  <tr key={i}>
+                    <td className="py-2 pr-2">{line.description}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{Number(line.quantity)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{formatTaka(line.value, { symbol: false })}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{formatTaka(line.share, { symbol: false })}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{formatTaka(line.landed, { symbol: false })}</td>
+                    <td className="py-2 pl-2 text-right font-medium tabular-nums">{formatTaka(line.perUnit, { symbol: false })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {landed.bills.length > 0 ? (
+            <ul className="space-y-1 text-sm">
+              {landed.bills.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/bills/${b.id}`} className="text-brand-700 underline">
+                    {b.status === "POSTED" ? b.number : "Draft"}
+                  </Link>{" "}
+                  {b.supplier}: {formatTaka(b.total)}
+                  {b.status !== "POSTED" && <span className="text-xs text-slate-500"> (not counted until posted)</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-600">No landed-cost bills yet. Import costs are spread over the items by value.</p>
+          )}
+        </section>
+      )}
 
       <BillActions
         id={bill.id}

@@ -1,17 +1,19 @@
 import { prisma } from "@/lib/db";
 import { toDbDate } from "@/lib/dates";
 import { toBusinessDate } from "@/lib/fiscal-year";
+import { importBillOptions } from "@/modules/purchases/bills";
 
 export type BillFormOptions = {
   suppliers: { id: string; label: string; currency: string; isForeign: boolean; hasBin: boolean }[];
   projects: { id: string; label: string }[];
   vatRates: { id: string; label: string; rate: string }[];
   accounts: { id: string; label: string; code: string }[];
+  imports: { id: string; label: string; projectId: string | null }[];
 };
 
 export async function loadBillFormOptions(companyId: string): Promise<BillFormOptions> {
   const today = toDbDate(toBusinessDate());
-  const [suppliers, projects, vatRates, accounts] = await Promise.all([
+  const [suppliers, projects, vatRates, accounts, imports] = await Promise.all([
     prisma.party.findMany({
       where: { companyId, isSupplier: true, active: true },
       orderBy: { name: "asc" },
@@ -46,6 +48,7 @@ export async function loadBillFormOptions(companyId: string): Promise<BillFormOp
       orderBy: { code: "asc" },
       select: { id: true, code: true, name: true },
     }),
+    importBillOptions(prisma, companyId),
   ]);
   return {
     suppliers: suppliers.map((s) => ({
@@ -58,5 +61,6 @@ export async function loadBillFormOptions(companyId: string): Promise<BillFormOp
     projects: projects.map((p) => ({ id: p.id, label: `${p.code} ${p.name}` })),
     vatRates: vatRates.map((r) => ({ id: r.id, label: r.name, rate: r.rate.toString() })),
     accounts: accounts.map((a) => ({ id: a.id, code: a.code, label: `${a.code} ${a.name}` })),
+    imports,
   };
 }

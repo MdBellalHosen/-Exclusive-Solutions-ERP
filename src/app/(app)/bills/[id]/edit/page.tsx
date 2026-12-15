@@ -39,6 +39,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
           date: fromDbDate(bill.date),
           dueDate: bill.dueDate ? fromDbDate(bill.dueDate) : "",
           fxRate: bill.currency === "BDT" ? "" : String(Number(bill.fxRate.toString())),
+          importBillId: bill.importBillId ?? "",
           notes: bill.notes ?? "",
           lines: bill.lines.map((line) => ({
             description: line.description,
@@ -47,6 +48,7 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
             vatRateId: line.vatRateId ?? "",
             accountId: line.expenseAccountId,
             projectId: line.projectId ?? "",
+            costType: line.costType ?? "",
           })),
         }}
       />
