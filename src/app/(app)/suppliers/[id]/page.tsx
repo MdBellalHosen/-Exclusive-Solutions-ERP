@@ -47,6 +47,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
+          <Link href={`/suppliers/${supplier.id}/statement`} className="text-sm text-slate-600 underline">
+            Statement
+          </Link>
           {canEdit && (
             <Link
               href={`/payments/new?supplier=${supplier.id}`}
