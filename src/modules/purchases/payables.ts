@@ -1,16 +1,20 @@
 /** What we owe suppliers: open bills and balances, read from bills, posted allocations and the ledger. */
+import { toDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { SYSTEM_ACCOUNT_CODES } from "../ledger/system-accounts.ts";
 import type { Db, Tx } from "../ledger/types.ts";
 
 const paisa = (value: { toString(): string } | null | undefined) => toPaisa(value?.toString() ?? "0");
 
-/** BDT and foreign amounts settled on each bill by posted vouchers. */
-export async function settledByBill(db: Db | Tx, billIds: string[]) {
+/** BDT and foreign amounts settled on each bill by posted vouchers (dated up to asOf, when given). */
+export async function settledByBill(db: Db | Tx, billIds: string[], asOf?: string) {
   if (billIds.length === 0) return new Map<string, { bdt: bigint; foreign: bigint }>();
   const rows = await db.allocation.groupBy({
     by: ["billId"],
-    where: { billId: { in: billIds }, voucher: { status: "POSTED" } },
+    where: {
+      billId: { in: billIds },
+      voucher: { status: "POSTED", ...(asOf ? { date: { lte: toDbDate(asOf) } } : {}) },
+    },
     _sum: { amount: true, foreignAmount: true },
   });
   return new Map(

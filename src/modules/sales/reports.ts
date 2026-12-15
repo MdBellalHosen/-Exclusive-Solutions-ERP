@@ -4,6 +4,7 @@ import { fromDbDate, toDbDate } from "../../lib/dates.ts";
 import { retentionReleaseDate } from "../../lib/milestones.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { SYSTEM_ACCOUNT_CODES } from "../ledger/system-accounts.ts";
+import { partyStatement } from "../ledger/party-statement.ts";
 import type { Db } from "../ledger/types.ts";
 import { retentionCollectedByInvoice, settledByInvoice } from "./receivables.ts";
 
@@ -126,75 +127,14 @@ export async function retentionSchedule(db: Db, companyId: string, asOf: string)
   return { asOf, rows, open: sum(rows), dueNow: sum(rows.filter((row) => row.due)) };
 }
 
-export type StatementLine = {
-  date: string;
-  voucherId: string;
-  number: string;
-  type: string;
-  narration: string;
-  debit: string;
-  credit: string;
-  balance: string;
-};
+export type { StatementLine } from "../ledger/party-statement.ts";
 
 /**
  * A customer's statement for a period: opening balance, every posting to their
  * receivable, retention and advance accounts, and the running balance.
  * A positive balance is what the customer owes after advances.
  */
-export async function customerStatement(db: Db, companyId: string, customerId: string, from: string, to: string) {
+export function customerStatement(db: Db, companyId: string, customerId: string, from: string, to: string) {
   const codes = [SYSTEM_ACCOUNT_CODES.receivable, SYSTEM_ACCOUNT_CODES.retention, SYSTEM_ACCOUNT_CODES.customerAdvances];
-  const accounts = await db.account.findMany({ where: { companyId, code: { in: codes } }, select: { id: true } });
-  const accountIds = accounts.map((account) => account.id);
-
-  const before = await db.ledgerEntry.aggregate({
-    where: { companyId, partyId: customerId, accountId: { in: accountIds }, date: { lt: toDbDate(from) } },
-    _sum: { debit: true, credit: true },
-  });
-  const opening = toPaisa(before._sum.debit?.toString() ?? "0") - toPaisa(before._sum.credit?.toString() ?? "0");
-
-  const entries = await db.ledgerEntry.findMany({
-    where: {
-      companyId,
-      partyId: customerId,
-      accountId: { in: accountIds },
-      date: { gte: toDbDate(from), lte: toDbDate(to) },
-    },
-    orderBy: [{ date: "asc" }, { createdAt: "asc" }, { voucherId: "asc" }, { voucherLine: { lineNo: "asc" } }],
-    include: {
-      voucher: { select: { id: true, number: true, type: true, narration: true } },
-      voucherLine: { select: { narration: true } },
-    },
-  });
-
-  let running = opening;
-  let totalDebit = 0n;
-  let totalCredit = 0n;
-  const lines: StatementLine[] = entries.map((entry) => {
-    const debit = toPaisa(entry.debit.toString());
-    const credit = toPaisa(entry.credit.toString());
-    running += debit - credit;
-    totalDebit += debit;
-    totalCredit += credit;
-    return {
-      date: fromDbDate(entry.date),
-      voucherId: entry.voucher.id,
-      number: entry.voucher.number ?? "",
-      type: entry.voucher.type,
-      narration: [entry.voucher.narration, entry.voucherLine?.narration].filter(Boolean).join(" — "),
-      debit: fromPaisa(debit),
-      credit: fromPaisa(credit),
-      balance: fromPaisa(running),
-    };
-  });
-
-  return {
-    from,
-    to,
-    opening: fromPaisa(opening),
-    lines,
-    totalDebit: fromPaisa(totalDebit),
-    totalCredit: fromPaisa(totalCredit),
-    closing: fromPaisa(running),
-  };
+  return partyStatement(db, companyId, customerId, codes, from, to);
 }
