@@ -59,6 +59,11 @@ export default async function MoneyBookPage({
               Show
             </button>
           </form>
+          {book.account.kind === "BANK" && (
+            <Link href={`/banking/${book.account.id}/reconcile`} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+              Reconcile
+            </Link>
+          )}
           <PrintButton />
         </div>
       </div>
