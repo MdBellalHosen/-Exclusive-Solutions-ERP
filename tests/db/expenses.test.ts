@@ -208,14 +208,15 @@ describe("expense claims", () => {
     await rejectsWith(decideClaim(db, id, c.companyId, { approve: true }, c.accountant), "NOT_ALLOWED", /not waiting/);
   });
 
-  test("field staff claim only for themselves, on their own projects, and the company-paid option is for accounts", async () => {
+  test("field staff claim only for themselves, not on closed projects, and the company-paid option is for accounts", async () => {
     const c = await setup();
-    const { id: otherProject } = await createProject(
+    const { id: closedProject } = await createProject(
       db,
       { companyId: c.companyId, code: "PRJ-8", name: "Gazipur ground mount", type: "ON_GRID", status: "RUNNING", contractValue: "5000000" },
       c.accountant,
     );
-    await rejectsWith(submitClaim(db, c.claim({ projectId: otherProject }), c.engineer), "NOT_ALLOWED", /projects you manage/);
+    await db.project.update({ where: { id: closedProject }, data: { status: "CLOSED" } });
+    await rejectsWith(submitClaim(db, c.claim({ projectId: closedProject }), c.engineer), "INVALID_INPUT", /PRJ-8 is closed/);
     await rejectsWith(submitClaim(db, c.claim({ employeeId: c.rafiqId, projectId: null }), c.engineer), "NOT_ALLOWED", /yourself/);
     await rejectsWith(submitClaim(db, c.claim({ projectId: null, paidFrom: c.account("1110") }), c.engineer), "NOT_ALLOWED", /accounts team/);
     await rejectsWith(submitClaim(db, c.claim({ expenseAccountId: c.account("1110") }), c.manager), "INVALID_ACCOUNT");

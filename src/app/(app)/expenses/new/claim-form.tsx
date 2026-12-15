@@ -16,7 +16,6 @@ export function ClaimForm({
   employees,
   moneyAccounts,
   ownEmployeeId,
-  projectRequired,
 }: {
   today: string;
   accounts: Option[];
@@ -24,7 +23,6 @@ export function ClaimForm({
   employees: Option[];
   moneyAccounts: Option[];
   ownEmployeeId: string | null;
-  projectRequired: boolean;
 }) {
   const [state, formAction, pending] = useActionState(submitClaimAction, undefined);
   const [paidFrom, setPaidFrom] = useState("EMPLOYEE");
@@ -55,9 +53,9 @@ export function ClaimForm({
       </label>
       {projects.length > 0 && (
         <label className={label}>
-          Project {projectRequired ? "" : <span className="font-normal text-slate-500">(if it was for one)</span>}
-          <select name="projectId" required={projectRequired} defaultValue="" className={field}>
-            <option value="">{projectRequired ? "Choose…" : "Office / no project"}</option>
+          Project <span className="font-normal text-slate-500">(if it was for one)</span>
+          <select name="projectId" defaultValue="" className={field}>
+            <option value="">Office / no project</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}

@@ -83,11 +83,8 @@ export async function submitClaim(db: Db, input: ClaimInput, actor: Actor, recei
     if (projectId) {
       const project = await tx.project.findFirst({ where: { id: projectId, companyId: input.companyId } });
       if (!project) throw new LedgerError("INVALID_INPUT", "The project was not found.");
+      // Site staff spend on projects other people manage; that manager approves the claim first.
       if (project.status === "CLOSED" || project.status === "CANCELLED") throw new LedgerError("INVALID_INPUT", `Project ${project.code} is closed.`);
-      // Project managers submit expenses against their own projects (PRD PRJ-2).
-      if (!can(actor.roles, "projects.viewAll") && !canViewVouchers(actor.roles) && project.managerId !== actor.id) {
-        throw new LedgerError("NOT_ALLOWED", "You can claim only against projects you manage.");
-      }
     }
 
     let paidFromAccountId: string | null = null;
