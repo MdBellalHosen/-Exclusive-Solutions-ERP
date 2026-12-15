@@ -19,7 +19,12 @@ export async function recordReceiptAction(_prev: ReceiptActionState, formData: F
 
   let voucherId: string;
   try {
-    ({ voucherId } = await recordReceipt(prisma, { ...parsed.value, companyId: DEFAULT_COMPANY_ID }, user));
+    const { chequeNo, chequeBank, chequeDate, ...receipt } = parsed.value;
+    ({ voucherId } = await recordReceipt(
+      prisma,
+      { ...receipt, companyId: DEFAULT_COMPANY_ID, cheque: { number: chequeNo, bankName: chequeBank, date: chequeDate } },
+      user,
+    ));
   } catch (error) {
     if (isLedgerError(error)) return { error: error.message };
     throw error;

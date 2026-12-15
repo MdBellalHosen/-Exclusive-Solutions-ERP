@@ -20,6 +20,7 @@ import { fromDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { can, canPostVoucher } from "../../lib/permissions.ts";
 import { foreignSettlement, suggestWithholding } from "../../lib/withholding.ts";
+import { hasCheque, recordChequeInTx, type ChequeDetails } from "../banking/cheques.ts";
 import { writeAudit } from "../ledger/audit.ts";
 import { LedgerError } from "../ledger/errors.ts";
 import { SYSTEM_ACCOUNT_CODES, systemAccounts, type SystemAccount } from "../ledger/system-accounts.ts";
@@ -54,6 +55,8 @@ export type SupplierPaymentInput = {
   advanceAccountId?: string | null;
   /** Bank, TT or wallet charge paid on top (PRD BNK-5); booked to 6600. */
   charges?: string | null;
+  /** When we pay by cheque: it goes into the cheque register (PRD BNK-2). */
+  cheque?: ChequeDetails | null;
 };
 
 const ADVANCE_CODES: readonly string[] = [SYSTEM_ACCOUNT_CODES.supplierAdvances, SYSTEM_ACCOUNT_CODES.lcMargin];
@@ -226,6 +229,25 @@ export async function paySupplier(
           incomeTaxAmount: fromPaisa(s.tds),
         })),
       });
+    }
+
+    if (hasCheque(input.cheque)) {
+      if (!paidFrom.isBank) throw new LedgerError("INVALID_INPUT", "A cheque is drawn on a bank account: choose the bank it is paid from.");
+      await recordChequeInTx(
+        tx,
+        {
+          companyId: input.companyId,
+          direction: "ISSUED",
+          chequeNo: input.cheque.number ?? "",
+          bankName: input.cheque.bankName?.trim() || paidFrom.name,
+          chequeDate: input.cheque.date?.trim() || input.date,
+          amount: fromPaisa(totalPaid),
+          partyId: supplier.id,
+          bankAccountId: paidFrom.id,
+          voucherId: draft.id,
+        },
+        actor,
+      );
     }
 
     const voucher = await tx.voucher.findUniqueOrThrow({ where: { id: draft.id } });

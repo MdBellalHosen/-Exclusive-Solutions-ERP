@@ -56,6 +56,9 @@ export function PaymentForm({
     advance: "",
     advanceAccountId: advanceAccounts[0]?.id ?? "",
     charges: "",
+    chequeNo: "",
+    chequeBank: "",
+    chequeDate: "",
   });
   const [rows, setRows] = useState(bills.map((bill) => ({ billId: bill.id, amount: "", vds: "", tds: "" })));
   const isSetOff = advanceAccounts.some((a) => a.id === header.paidFromAccountId);
@@ -154,6 +157,22 @@ export function PaymentForm({
           Cheque / transfer / LC ref.
           <input value={header.reference} onChange={(e) => setHeader({ ...header, reference: e.target.value })} className={`mt-1 ${field}`} />
         </label>
+        <label className={label}>
+          Cheque no. <span className="font-normal text-slate-500">(if paid by cheque)</span>
+          <input value={header.chequeNo} onChange={(e) => setHeader({ ...header, chequeNo: e.target.value })} className={`mt-1 ${field}`} />
+        </label>
+        {header.chequeNo.trim() && (
+          <>
+            <label className={label}>
+              Cheque bank
+              <input value={header.chequeBank} onChange={(e) => setHeader({ ...header, chequeBank: e.target.value })} placeholder="Our bank, if different" className={`mt-1 ${field}`} />
+            </label>
+            <label className={label}>
+              Date on cheque <span className="font-normal text-slate-500">(post-dated?)</span>
+              <input type="date" value={header.chequeDate} onChange={(e) => setHeader({ ...header, chequeDate: e.target.value })} className={`mt-1 ${field}`} />
+            </label>
+          </>
+        )}
         <label className={`${label} sm:col-span-2 lg:col-span-4`}>
           Narration <span className="font-normal text-slate-500">(optional)</span>
           <input value={header.narration} onChange={(e) => setHeader({ ...header, narration: e.target.value })} className={`mt-1 ${field}`} />

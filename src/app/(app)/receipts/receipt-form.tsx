@@ -47,6 +47,9 @@ export function ReceiptForm({
     charges: "",
     reference: "",
     narration: "",
+    chequeNo: "",
+    chequeBank: "",
+    chequeDate: "",
   });
   const [rows, setRows] = useState<ReceiptFormAllocation[]>(
     invoices.map((invoice) => ({ invoiceId: invoice.id, amount: "", retention: "", vds: "", ait: "", certificateNo: "" })),
@@ -120,6 +123,22 @@ export function ReceiptForm({
           Cheque / transfer ref.
           <input value={header.reference} onChange={(e) => setHeader({ ...header, reference: e.target.value })} className={`mt-1 ${field}`} />
         </label>
+        <label className="text-sm font-medium text-slate-700">
+          Cheque no. <span className="font-normal text-slate-500">(if paid by cheque)</span>
+          <input value={header.chequeNo} onChange={(e) => setHeader({ ...header, chequeNo: e.target.value })} className={`mt-1 ${field}`} />
+        </label>
+        {header.chequeNo.trim() && (
+          <>
+            <label className="text-sm font-medium text-slate-700">
+              Cheque bank
+              <input value={header.chequeBank} onChange={(e) => setHeader({ ...header, chequeBank: e.target.value })} placeholder="e.g. Dutch-Bangla Bank" className={`mt-1 ${field}`} />
+            </label>
+            <label className="text-sm font-medium text-slate-700">
+              Date on cheque <span className="font-normal text-slate-500">(post-dated?)</span>
+              <input type="date" value={header.chequeDate} onChange={(e) => setHeader({ ...header, chequeDate: e.target.value })} className={`mt-1 ${field}`} />
+            </label>
+          </>
+        )}
         <label className="text-sm font-medium text-slate-700 sm:col-span-2 lg:col-span-4">
           Narration <span className="font-normal text-slate-500">(optional)</span>
           <input value={header.narration} onChange={(e) => setHeader({ ...header, narration: e.target.value })} className={`mt-1 ${field}`} />

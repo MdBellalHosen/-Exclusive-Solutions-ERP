@@ -42,6 +42,7 @@ export async function paySupplierAction(_prev: PaymentActionState, formData: For
         advance: text(payload.advance),
         advanceAccountId: text(payload.advanceAccountId),
         charges: text(payload.charges),
+        cheque: { number: text(payload.chequeNo), bankName: text(payload.chequeBank), date: text(payload.chequeDate) },
         allocations,
       },
       user,
