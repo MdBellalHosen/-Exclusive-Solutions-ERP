@@ -41,6 +41,7 @@ export async function paySupplierAction(_prev: PaymentActionState, formData: For
         narration: text(payload.narration),
         advance: text(payload.advance),
         advanceAccountId: text(payload.advanceAccountId),
+        charges: text(payload.charges),
         allocations,
       },
       user,

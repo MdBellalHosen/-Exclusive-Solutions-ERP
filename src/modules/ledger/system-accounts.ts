@@ -20,6 +20,7 @@ export const SYSTEM_ACCOUNT_CODES = {
   tdsPayable: "2230",
   fxGain: "4910",
   fxLoss: "6910",
+  bankCharges: "6600",
 } as const;
 
 export type SystemAccount = keyof typeof SYSTEM_ACCOUNT_CODES;

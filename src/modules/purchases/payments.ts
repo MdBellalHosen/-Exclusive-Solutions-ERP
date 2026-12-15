@@ -52,6 +52,8 @@ export type SupplierPaymentInput = {
   advance?: string | null;
   /** Where the advance goes: 1310 Advances to suppliers (default) or 1320 LC margin. */
   advanceAccountId?: string | null;
+  /** Bank, TT or wallet charge paid on top (PRD BNK-5); booked to 6600. */
+  charges?: string | null;
 };
 
 const ADVANCE_CODES: readonly string[] = [SYSTEM_ACCOUNT_CODES.supplierAdvances, SYSTEM_ACCOUNT_CODES.lcMargin];
@@ -160,7 +162,9 @@ export async function paySupplier(
       advanceAccountId = advanceAccount.id;
     }
 
-    const totalPaid = settled.reduce((sum, s) => sum + s.paid, 0n) + advance;
+    const charges = amount(input.charges, "Bank or wallet charge");
+    if (charges > 0n && !isMoney) throw new LedgerError("INVALID_INPUT", "A set-off from an advance has no bank charge.");
+    const totalPaid = settled.reduce((sum, s) => sum + s.paid, 0n) + advance + charges;
     const vds = settled.reduce((sum, s) => sum + s.vds, 0n);
     const tds = settled.reduce((sum, s) => sum + s.tds, 0n);
     const difference = settled.reduce((sum, s) => sum + s.paid - s.cleared, 0n) + settled.reduce((sum, s) => sum + s.vds + s.tds, 0n);
@@ -171,6 +175,7 @@ export async function paySupplier(
     if (tds > 0n) keys.push("tdsPayable");
     if (difference > 0n) keys.push("fxLoss");
     if (difference < 0n) keys.push("fxGain");
+    if (charges > 0n) keys.push("bankCharges");
     const accounts = await systemAccounts(tx, input.companyId, keys, "supplier payments");
 
     const party = supplier.id;
@@ -184,6 +189,7 @@ export async function paySupplier(
     }));
     if (advanceAccountId) lines.push({ accountId: advanceAccountId, debit: fromPaisa(advance), partyId: party, narration: "Paid in advance" });
     if (difference > 0n) lines.push({ accountId: accounts.fxLoss, debit: fromPaisa(difference), narration: "Exchange loss on payment" });
+    if (charges > 0n) lines.push({ accountId: accounts.bankCharges, debit: fromPaisa(charges), narration: `${paidFrom.name} charge` });
     if (totalPaid > 0n) lines.push({ accountId: paidFrom.id, credit: fromPaisa(totalPaid), partyId: party });
     if (vds > 0n) lines.push({ accountId: accounts.vdsPayable, credit: fromPaisa(vds), partyId: party, narration: "VAT deducted at source" });
     if (tds > 0n) lines.push({ accountId: accounts.tdsPayable, credit: fromPaisa(tds), partyId: party, narration: "Income tax deducted at source" });

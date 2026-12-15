@@ -37,8 +37,10 @@ export type ReceiptInput = {
   customerId: string;
   date: string;
   depositAccountId: string;
-  /** Money actually received into the deposit account. */
+  /** Money the customer paid. */
   amountReceived: string;
+  /** Bank or wallet charge taken out of it on the way in (PRD BNK-5); booked to 6600. */
+  charges?: string | null;
   reference?: string | null;
   narration?: string | null;
   allocations: AllocationInput[];
@@ -122,6 +124,8 @@ export async function recordReceipt(
   requirePosting(actor);
   const received = paisa(input.amountReceived, "Amount received");
   if (received === 0n) throw new LedgerError("INVALID_INPUT", "Enter the amount of money received.");
+  const charges = paisa(input.charges, "Bank or wallet charge");
+  if (charges >= received) throw new LedgerError("INVALID_INPUT", "The bank or wallet charge must be less than the money received.");
 
   return db.$transaction(async (tx) => {
     const customer = await tx.party.findFirst({
@@ -151,10 +155,14 @@ export async function recordReceipt(
     if (vds > 0n) keys.push("vdsClaimable");
     if (ait > 0n) keys.push("aitClaimable");
     if (advance > 0n) keys.push("customerAdvances");
+    if (charges > 0n) keys.push("bankCharges");
     const accounts = await systemAccounts(tx, input.companyId, keys, "customer receipts");
 
     const party = customer.id;
-    const lines: VoucherLineInput[] = [{ accountId: deposit.id, debit: fromPaisa(received), partyId: party }];
+    const lines: VoucherLineInput[] = [{ accountId: deposit.id, debit: fromPaisa(received - charges), partyId: party }];
+    if (charges > 0n) {
+      lines.push({ accountId: accounts.bankCharges, debit: fromPaisa(charges), narration: `${deposit.name} charge` });
+    }
     if (vds > 0n) lines.push({ accountId: accounts.vdsClaimable, debit: fromPaisa(vds), partyId: party, narration: "VAT deducted at source" });
     if (ait > 0n) lines.push({ accountId: accounts.aitClaimable, debit: fromPaisa(ait), partyId: party, narration: "Income tax deducted at source" });
     for (const a of allocations) {

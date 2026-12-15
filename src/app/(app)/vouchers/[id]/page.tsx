@@ -10,6 +10,7 @@ import { VOUCHER_TYPE_LABELS } from "@/lib/labels";
 import { amountInWords, formatTaka } from "@/lib/money";
 import { can, canPostVoucher, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { cashWarnings } from "@/modules/banking/books";
 import { getVoucher } from "@/modules/ledger/queries";
 import { VoucherActions } from "./voucher-actions";
 
@@ -40,9 +41,16 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         amount: total,
       })
     : null;
+  const negativeCash = await cashWarnings(prisma, voucher.id);
 
   return (
     <div className="space-y-6">
+      {negativeCash.map((warning) => (
+        <p key={warning.accountId} role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden">
+          {isOpen ? "Posting this voucher takes" : "This voucher took"} {warning.account} to {formatTaka(warning.balance)} at the end of
+          the day. Cash cannot be negative: check that the money came from this account, or enter the missing receipt first.
+        </p>
+      ))}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link href="/vouchers" className="text-sm text-slate-600 underline print:hidden">
