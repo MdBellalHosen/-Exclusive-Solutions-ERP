@@ -42,6 +42,24 @@ You do not need to set `BETTER_AUTH_URL` on Vercel: the app reads the production
 
 ## 3. Add the company, chart of accounts and first Admin
 
+### The easy way: from Vercel's settings
+
+Every production build creates the company, chart of accounts and tax rates if the database has none yet. To have it create the first Admin too:
+
+1. In Vercel, open the project → **Settings → Environment Variables** and add, for **Production**:
+
+   | Name | Value |
+   | --- | --- |
+   | `INITIAL_ADMIN_EMAIL` | The Admin's email, for example `admin@example.com` |
+   | `INITIAL_ADMIN_PASSWORD` | A password of at least 10 characters |
+
+2. Open **Deployments**, choose the latest one, **⋯ → Redeploy**. The build log shows `Bootstrap: Admin … created.`
+3. Sign in with that email and password (step 4).
+
+An existing user is never changed by this. If you forgot the password, also add `INITIAL_ADMIN_RESET` = `1`, redeploy once, sign in, then **delete `INITIAL_ADMIN_RESET`** so later deploys do not reset it again. Once you can sign in, you can delete `INITIAL_ADMIN_PASSWORD` as well.
+
+### Or from your computer
+
 Run this once from the project folder on your computer, pointing at the Neon database.
 
 PowerShell (Windows):
@@ -94,5 +112,5 @@ Open the live link, sign in with that email and password, and turn on two-factor
 | Build sits at "Prisma schema loaded from prisma/schema.prisma" for minutes | Add the environment variable `CHECKPOINT_DISABLE` = `1` (it turns off Prisma's update check), then redeploy. The live project has it. |
 | Migrations fail or hang over the pooled connection | Use Neon's direct connection string (Connect → turn **Connection pooling** off) for `DATABASE_URL`. |
 | The site shows an error right after sign-in | Check that `BETTER_AUTH_SECRET` is set for the environment you opened, then redeploy. |
-| "Invalid email or password" for a new user | Run `create-user` again with the same email; it resets the password. |
+| "Invalid email or password" on the live link | No Admin exists in the Neon database yet, or the password is wrong. Use the Vercel settings in step 3 (with `INITIAL_ADMIN_RESET` = `1` for an existing email) and redeploy, or run `create-user` again with the same email; it resets the password. |
 | Neon database is slow on the first request | Free Neon databases sleep when idle and take a moment to wake. |

@@ -316,7 +316,35 @@ export async function reopenPostedBill(
 }
 
 function isStillReferenced(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && (error.code === "P2003" || error.code === "P2014");
+  if (error instanceof Prisma.PrismaClientKnownRequestError) return error.code === "P2003" || error.code === "P2014";
+  // A foreign key with ON DELETE SET NULL tries to update ledger_entries, which the insert-only trigger refuses.
+  return error instanceof Prisma.PrismaClientUnknownRequestError && error.message.includes("insert-only");
+}
+
+/**
+ * The tables that still point at this row. Some foreign keys are ON DELETE SET NULL, so the
+ * database would quietly unlink vouchers, projects or cheques instead of refusing: look first.
+ * Child rows that are deleted with their parent (ON DELETE CASCADE) do not count as a use.
+ */
+async function tablesReferencing(tx: Tx, table: "parties" | "accounts", id: string): Promise<string[]> {
+  const keys = await tx.$queryRaw<{ tbl: string; col: string }[]>`
+    SELECT c.conrelid::regclass::text AS tbl, a.attname AS col
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f'
+      AND c.confrelid = ${table}::regclass
+      AND array_length(c.conkey, 1) = 1
+      AND c.confdeltype <> 'c'`;
+  const used: string[] = [];
+  for (const { tbl, col } of keys) {
+    const quotedCol = `"${col.replaceAll('"', '""')}"`;
+    const rows = await tx.$queryRawUnsafe<{ found: boolean }[]>(
+      `SELECT EXISTS (SELECT 1 FROM ${tbl} WHERE ${quotedCol} = $1) AS found`,
+      id,
+    );
+    if (rows[0]?.found) used.push(tbl.replaceAll('"', "").replaceAll("_", " "));
+  }
+  return used;
 }
 
 /** Deletes a customer, supplier or employee record that nothing refers to yet. */
@@ -326,6 +354,13 @@ export async function deleteUnusedParty(db: Db, partyId: string, companyId: stri
     await db.$transaction(async (tx) => {
       const party = await tx.party.findFirst({ where: { id: partyId, companyId } });
       if (!party) throw new LedgerError("NOT_FOUND", "Not found. It may have been deleted already.");
+      const usedIn = await tablesReferencing(tx, "parties", partyId);
+      if (usedIn.length > 0) {
+        throw new LedgerError(
+          "INVALID_STATUS",
+          `${party.name} is already used (${usedIn.join(", ")}), so deleting it would break the books. Deactivate it instead.`,
+        );
+      }
       await tx.party.delete({ where: { id: partyId } });
       await writeAudit(tx, {
         companyId,
@@ -359,6 +394,13 @@ export async function deleteUnusedAccount(db: Db, accountId: string, companyId: 
       }
       if ((await tx.account.count({ where: { parentId: accountId } })) > 0) {
         throw new LedgerError("INVALID_INPUT", `${account.code} ${account.name} has accounts under it. Move or delete those first.`);
+      }
+      const usedIn = await tablesReferencing(tx, "accounts", accountId);
+      if (usedIn.length > 0) {
+        throw new LedgerError(
+          "INVALID_STATUS",
+          `${account.code} ${account.name} is already used (${usedIn.join(", ")}), so deleting it would break the books. Deactivate it instead.`,
+        );
       }
       await tx.account.delete({ where: { id: accountId } });
       await writeAudit(tx, {

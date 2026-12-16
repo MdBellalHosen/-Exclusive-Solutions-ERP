@@ -179,6 +179,28 @@ describe("Admin deletes records that were never used", () => {
     assert.equal(await db.party.count({ where: { id: used } }), 1);
   });
 
+  test("a customer named on a posted voucher line is kept, and its voucher keeps the link", async () => {
+    const c = await createTestCompany();
+    const { id: customerId } = await createCustomer(db, { companyId: c.companyId, name: "Rooftop Owner", customerType: "RESIDENTIAL" }, c.accountant);
+    const { id: voucherId } = await createDraftVoucher(
+      db,
+      {
+        companyId: c.companyId,
+        type: "RECEIPT",
+        date: "2026-12-10",
+        lines: [
+          { accountId: c.account("1110"), debit: "1000" },
+          { accountId: c.account("1210"), credit: "1000", partyId: customerId },
+        ],
+      },
+      c.accountant,
+    );
+    await postVoucher(db, voucherId, c.companyId, c.accountant);
+    await rejectsWith(deleteUnusedParty(db, customerId, c.companyId, c.admin), "INVALID_STATUS", /Deactivate it instead/);
+    assert.equal(await db.party.count({ where: { id: customerId } }), 1);
+    assert.equal(await db.voucherLine.count({ where: { voucherId, partyId: customerId } }), 1);
+  });
+
   test("an unused account is deleted; system, parent and posted-to accounts are kept", async () => {
     const c = await createTestCompany();
     const { id } = await createAccount(

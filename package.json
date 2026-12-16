@@ -20,7 +20,8 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "create-user": "tsx scripts/create-user.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "bootstrap": "tsx scripts/bootstrap.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
