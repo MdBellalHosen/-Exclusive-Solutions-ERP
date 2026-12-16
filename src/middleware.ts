@@ -23,6 +23,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // API routes check the session themselves; /api/auth and /api/health are public.
-  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  // API routes check the session themselves; /api/auth and /api/health are public. The logo and
+  // icons are public so the sign-in page and the browser tab can show them.
+  matcher: ["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|logo.png|icon.png|apple-icon.png).*)"],
 };

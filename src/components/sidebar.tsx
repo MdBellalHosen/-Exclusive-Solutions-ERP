@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { CompanyLogo } from "@/components/company-logo";
 import { authClient } from "@/lib/auth-client";
 import { isActive, navItemsFor } from "@/lib/navigation";
 import type { RoleName } from "@/lib/permissions";
@@ -29,10 +30,13 @@ export function Sidebar({
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex print:hidden">
-      <div className="border-b border-slate-200 px-5 py-4">
-        <p className="text-sm font-semibold text-slate-900">Exclusive Solutions</p>
-        <p className="text-xs text-slate-500">ERP · Accounts</p>
-      </div>
+      <Link href="/" className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+        <CompanyLogo size={44} className="ring-1 ring-slate-200" />
+        <span>
+          <span className="block text-sm font-semibold text-slate-900">Exclusive Solutions</span>
+          <span className="block text-xs text-slate-500">ERP · Accounts</span>
+        </span>
+      </Link>
 
       <nav aria-label="Main" className="flex-1 space-y-1 p-3">
         {navItemsFor(roles).map((item) => {

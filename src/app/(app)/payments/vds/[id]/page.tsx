@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/company-logo";
 import { PrintButton } from "@/components/ui/print-button";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
@@ -44,7 +45,8 @@ export default async function VdsCertificatePage({ params }: { params: Promise<{
 
       {/* Mushak 6.6 layout. Confirm the final print format with the VAT consultant. */}
       <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
-        <header className="text-center">
+        <header className="relative text-center">
+          <CompanyLogo size={64} className="absolute left-0 top-0" />
           <p className="text-xs text-slate-500">Mushak-6.6 · মূসক-৬.৬</p>
           <h1 className="text-xl font-semibold">Certificate of VAT Deducted at Source · উৎসে কর কর্তন সনদপত্র</h1>
         </header>
