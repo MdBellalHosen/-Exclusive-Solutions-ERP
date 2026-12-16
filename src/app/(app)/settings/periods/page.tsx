@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
-import { fiscalYearFor } from "@/lib/fiscal-year";
+import { fiscalYearFor, toBusinessDate } from "@/lib/fiscal-year";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { AddFiscalYearButton, PeriodControls } from "./period-controls";
@@ -87,7 +87,7 @@ export default async function PeriodsPage() {
                     </td>
                     <td className="px-4 py-2 text-slate-600">
                       {locked && period.lockedAt
-                        ? `Locked by ${period.lockedBy?.name ?? "someone"} on ${formatDate(period.lockedAt.toISOString().slice(0, 10))}`
+                        ? `Locked by ${period.lockedBy?.name ?? "someone"} on ${formatDate(toBusinessDate(period.lockedAt))}`
                         : period.unlockReason
                           ? `Unlocked: ${period.unlockReason}`
                           : ""}
