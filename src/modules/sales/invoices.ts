@@ -188,33 +188,41 @@ function requirePermission(actor: Actor, permission: "documents.draft" | "docume
 }
 
 export async function createDraftInvoice(db: Db, input: InvoiceInput, actor: Actor): Promise<{ id: string }> {
+  return db.$transaction((tx) => createDraftInvoiceInTx(tx, input, actor));
+}
+
+/** Creates a draft invoice inside the caller's transaction; `recurringInvoiceId` links a draft made from a contract. */
+export async function createDraftInvoiceInTx(
+  tx: Tx,
+  input: InvoiceInput & { recurringInvoiceId?: string | null },
+  actor: Actor,
+): Promise<{ id: string }> {
   requirePermission(actor, "documents.draft", "Your role cannot create invoices.");
-  return db.$transaction(async (tx) => {
-    const { header, lines, milestoneId } = await prepareInvoice(tx, input);
-    if (milestoneId) {
-      const billed = await tx.invoice.findFirst({ where: { milestoneId } });
-      if (billed) throw new LedgerError("INVALID_STATUS", `This milestone is already on ${billed.number}.`);
-    }
-    const invoice = await tx.invoice.create({
-      data: {
-        companyId: input.companyId,
-        number: `DRAFT-${randomUUID().slice(0, 8).toUpperCase()}`,
-        createdById: actor.id,
-        milestoneId,
-        ...header,
-        lines: { create: lines },
-      },
-    });
-    await writeAudit(tx, {
+  const { header, lines, milestoneId } = await prepareInvoice(tx, input);
+  if (milestoneId) {
+    const billed = await tx.invoice.findFirst({ where: { milestoneId } });
+    if (billed) throw new LedgerError("INVALID_STATUS", `This milestone is already on ${billed.number}.`);
+  }
+  const invoice = await tx.invoice.create({
+    data: {
       companyId: input.companyId,
-      userId: actor.id,
-      action: "CREATE",
-      entity: "invoice",
-      entityId: invoice.id,
-      after: { customerId: header.customerId, total: header.total },
-    });
-    return { id: invoice.id };
+      number: `DRAFT-${randomUUID().slice(0, 8).toUpperCase()}`,
+      createdById: actor.id,
+      milestoneId,
+      recurringInvoiceId: input.recurringInvoiceId ?? null,
+      ...header,
+      lines: { create: lines },
+    },
   });
+  await writeAudit(tx, {
+    companyId: input.companyId,
+    userId: actor.id,
+    action: "CREATE",
+    entity: "invoice",
+    entityId: invoice.id,
+    after: { customerId: header.customerId, total: header.total, ...(input.recurringInvoiceId ? { recurringInvoiceId: input.recurringInvoiceId } : {}) },
+  });
+  return { id: invoice.id };
 }
 
 export async function updateDraftInvoice(
@@ -374,6 +382,7 @@ export async function getInvoice(db: Db, companyId: string, invoiceId: string) {
       company: true,
       project: { select: { code: true, name: true } },
       milestone: { select: { name: true } },
+      recurringInvoice: { select: { name: true } },
       voucher: { select: { id: true, number: true, postedAt: true } },
       creditNotes: {
         where: { status: { not: "CANCELLED" } },

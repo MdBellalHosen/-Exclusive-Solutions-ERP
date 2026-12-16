@@ -123,8 +123,16 @@ export function dueRecurringCount(db: Db, companyId: string, today: string) {
   return db.recurringVoucher.count({ where: { companyId, active: true, nextDate: { lte: toDbDate(today) } } });
 }
 
+/** The person who set a template up, as the author of its drafts, while they are active and may still draft. */
+export async function templateAuthor(db: Db, companyId: string, userId: string): Promise<Actor | null> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, active: true, roles: { where: { companyId }, select: { role: true } } } });
+  const roles = (user?.roles ?? []).map((r) => r.role).filter(isRole);
+  if (!user?.active || !can(roles, "documents.draft")) return null;
+  return { id: user.id, roles };
+}
+
 export type GenerateResult = {
-  created: { template: string; voucherId: string; date: string }[];
+  created: { template: string; id: string; date: string }[];
   failed: { template: string; message: string }[];
 };
 
@@ -141,15 +149,10 @@ export async function generateDueVouchers(db: Db, companyId: string, today: stri
     orderBy: { nextDate: "asc" },
   });
   for (const template of due) {
-    let author = actor;
+    const author = actor ?? (await templateAuthor(db, companyId, template.createdById));
     if (!author) {
-      const user = await db.user.findUnique({ where: { id: template.createdById }, select: { id: true, active: true, roles: { where: { companyId }, select: { role: true } } } });
-      const roles = (user?.roles ?? []).map((r) => r.role).filter(isRole);
-      if (!user?.active || !can(roles, "documents.draft")) {
-        result.failed.push({ template: template.name, message: "The person who set it up can no longer make vouchers. Someone else should set it up again." });
-        continue;
-      }
-      author = { id: user.id, roles };
+      result.failed.push({ template: template.name, message: "The person who set it up can no longer make vouchers. Someone else should set it up again." });
+      continue;
     }
     let date = fromDbDate(template.nextDate);
     const end = template.endDate ? fromDbDate(template.endDate) : null;
@@ -178,7 +181,7 @@ export async function generateDueVouchers(db: Db, companyId: string, today: stri
           return id;
         });
         if (!voucherId) break;
-        result.created.push({ template: template.name, voucherId, date });
+        result.created.push({ template: template.name, id: voucherId, date });
       } catch (error) {
         if (!isLedgerError(error)) throw error;
         result.failed.push({ template: template.name, message: `${date}: ${error.message}` });

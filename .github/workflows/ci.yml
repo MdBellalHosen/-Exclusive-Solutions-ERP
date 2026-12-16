@@ -175,6 +175,8 @@ jobs:
           grep -q 'No invoices here yet' page.html
           curl -s -b assistant.txt -o page.html -w "   /invoices/new: %{http_code}\n" http://localhost:3000/invoices/new
           grep -q 'Add a customer first' page.html
+          curl -s -b assistant.txt -o page.html -w "   /invoices/recurring: %{http_code}\n" http://localhost:3000/invoices/recurring
+          grep -q 'No recurring invoices yet' page.html
 
           echo "11. Receipts and credit notes lists open"
           curl -s -b assistant.txt -o page.html -w "   /receipts: %{http_code}\n" http://localhost:3000/receipts

@@ -7,9 +7,11 @@ import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { amountInWords, formatTaka, fromPaisa, toPaisa } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
+import { addDays } from "@/lib/report-periods";
 import { requireUser } from "@/lib/session";
 import { getInvoice } from "@/modules/sales/invoices";
 import { InvoiceActions } from "./invoice-actions";
+import { RepeatInvoiceForm } from "./repeat-form";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -55,6 +57,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const posted = invoice.status === "POSTED";
   const retention = toPaisa(invoice.retentionAmount.toString());
   const dueNow = fromPaisa(toPaisa(invoice.total.toString()) - retention);
+  const invoiceDate = fromDbDate(invoice.date);
+  const invoiceDay = Number(invoiceDate.slice(8, 10));
+  const canRepeat =
+    invoice.status !== "CANCELLED" && !invoice.milestoneId && retention === 0n && !invoice.recurringInvoiceId && can(user.roles, "documents.draft");
 
   return (
     <div className="space-y-6">
@@ -222,7 +228,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <span className="text-slate-500">In words: </span>
           <span className="font-medium">{amountInWords(invoice.total.toString())}</span>
         </p>
-        {invoice.notes && <p className="text-sm text-slate-600">{invoice.notes}</p>}
+        {invoice.notes && <p className="whitespace-pre-line text-sm text-slate-600">{invoice.notes}</p>}
 
         <div className="grid grid-cols-2 gap-8 pt-12 text-center text-sm">
           <p className="border-t border-slate-400 pt-2">Received by (buyer)</p>
@@ -255,6 +261,34 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </ul>
           )}
         </section>
+      )}
+
+      {invoice.recurringInvoice && (
+        <p className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 print:hidden">
+          Made from the contract{" "}
+          <Link href="/invoices/recurring" className="font-medium text-brand-700 underline">
+            {invoice.recurringInvoice.name}
+          </Link>
+          . Check the lines and the service period before posting.
+        </p>
+      )}
+
+      {canRepeat && (
+        <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <summary className="cursor-pointer font-semibold">Bill this on a schedule (O&amp;M, maintenance, consultancy)</summary>
+          <p className="mt-2 text-slate-600">
+            The same customer and lines are billed every month, quarter, half year or year. Each time, a draft invoice is made with the
+            service period in its notes, to check and post.
+          </p>
+          <div className="mt-3">
+            <RepeatInvoiceForm
+              invoiceId={invoice.id}
+              name={invoice.project ? `${invoice.project.code} contract` : `${invoice.customer.name} contract`.slice(0, 80)}
+              day={invoiceDay}
+              start={addDays(invoiceDate, 1)}
+            />
+          </div>
+        </details>
       )}
 
       <InvoiceActions
