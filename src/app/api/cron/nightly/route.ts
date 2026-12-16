@@ -1,0 +1,41 @@
+import { timingSafeEqual } from "node:crypto";
+import { DEFAULT_COMPANY_ID } from "@/lib/company";
+import { prisma } from "@/lib/db";
+import { sendEmail } from "@/lib/email";
+import { checkBooks } from "@/modules/ledger/integrity";
+
+/**
+ * Nightly books health check (PRD "Correctness"). Vercel Cron calls it with
+ * `Authorization: Bearer $CRON_SECRET`; on a VPS, cron can call it with curl.
+ * Emails every active Admin when something is wrong.
+ */
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  const given = request.headers.get("authorization") ?? "";
+  const expected = `Bearer ${secret}`;
+  if (!secret || given.length !== expected.length || !timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+    return new Response("Not allowed.", { status: 401 });
+  }
+
+  const result = await checkBooks(prisma, DEFAULT_COMPANY_ID);
+  let email = null;
+  if (!result.healthy) {
+    const admins = await prisma.user.findMany({
+      where: { active: true, roles: { some: { companyId: DEFAULT_COMPANY_ID, role: "ADMIN" } } },
+      select: { email: true },
+    });
+    email = await sendEmail({
+      to: admins.map((a) => a.email),
+      subject: `Exclusive Solutions ERP: ${result.problems.length} problem${result.problems.length === 1 ? "" : "s"} in the books`,
+      text: [
+        "The nightly check of the books found:",
+        "",
+        ...result.problems.slice(0, 50).map((p) => `- ${p.message}`),
+        ...(result.problems.length > 50 ? [`…and ${result.problems.length - 50} more.`] : []),
+        "",
+        "Open Settings → Books health in the ERP to see them all. Nothing has been changed.",
+      ].join("\n"),
+    });
+  }
+  return Response.json({ healthy: result.healthy, problems: result.problems.length, vouchers: result.vouchers, email });
+}

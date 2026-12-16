@@ -79,6 +79,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | --- | --- | --- |
 | Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print |
 | Chart of accounts | Everyone who works with the books; Admins change it | Account tree with balances; add, rename, deactivate |
+| Audit trail and books health | Admins and Auditors | Every change with who, when and the values before and after; a check that the books balance, run on demand and nightly with an email to Admins if not |
 | Go-live | Everyone who works with the books; Accountants and Admins sign off | A checklist worked out from the data (company details, users with two-step sign-in, banks, opening balances, 3900 at zero, VAT rate, earlier months locked, opening trial balance agreeing with the old books); compare the old trial balance, customer or supplier balances from a CSV, at go-live or any month end of the parallel run; the accounts team's sign-off |
 | Import | Assistants and up import customers, suppliers and employees; Accountants and Admins import unpaid invoices and bills | From a spreadsheet saved as CSV, with a template for each; check the file first (nothing is saved), then import; rows already in the system are skipped, so a file can be imported again after fixing its problem rows |
 | Opening balances | Accountants and Admins bring over documents; an Admin posts the account balances | The old books on the go-live date in four steps: customers' unpaid invoices and suppliers' unpaid bills one by one (with their own dates, so aging and payments work from day one; foreign bills keep their booked rate), advances by customer, supplier and employee, then every other account's balance. Each posts against 3900 Opening balances clearing, which ends at zero. Entries can be removed until something is settled against them |
@@ -113,12 +114,14 @@ Project costs count against the budget head of their account: equipment (5100, 5
 
 Moving from the old books: see [docs/GO-LIVE.md](docs/GO-LIVE.md) for the go-live steps, the testing checklist and the parallel run.
 
+Keeping it safe once live: see [docs/OPERATIONS.md](docs/OPERATIONS.md) for the nightly books check, backups and restore tests, the audit trail and sign-in protection.
+
 ## Users and login
 
 - There is no public sign-up. Create the first Admin with `npm run create-user`. After that, Admins add people, change roles, reset passwords and deactivate people under **Settings → Users & roles**. The roles are `ADMIN`, `ACCOUNTANT`, `ACCOUNTS_ASSISTANT`, `PROJECT_MANAGER` and `AUDITOR`.
 - People change their own password under **Security**.
 - To set the password yourself instead of getting a generated one, put it in the `NEW_USER_PASSWORD` environment variable.
-- Sessions end after 30 minutes without activity.
+- Sessions end after 30 minutes without activity. In production, sign-in is limited to 5 attempts a minute from one address.
 - What each role may do is defined in `src/lib/permissions.ts`.
 
 ## Scripts
@@ -180,6 +183,6 @@ CI fails when the schema changed without a migration and prints the SQL that is 
 | Copy | Where | Status |
 | --- | --- | --- |
 | Test and demo | Vercel (Hobby) + Neon, step by step in [docs/DEPLOY.md](docs/DEPLOY.md) | Ready to set up |
-| Production | Company VPS with Docker Compose and Nginx at a subdomain such as `erp.exclusivesolutionsltd.com`, nightly database backups to Cloudflare R2 | Planned for go-live |
+| Production | Company VPS with Docker Compose and Nginx at a subdomain such as `erp.exclusivesolutionsltd.com`; encrypted nightly backups to Cloudflare R2 and a monthly restore test ([docs/OPERATIONS.md](docs/OPERATIONS.md)) | Planned for go-live |
 
 Vercel's free Hobby plan is for non-commercial use only, so real company books go on the VPS or a paid Vercel plan.

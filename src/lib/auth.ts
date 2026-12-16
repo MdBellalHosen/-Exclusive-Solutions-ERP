@@ -26,6 +26,17 @@ export const auth = betterAuth({
     disableSignUp: true,
     minPasswordLength: 10,
   },
+  // Login rate limiting (PRD "Security"), kept in the database so it holds across server instances.
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/two-factor/*": { window: 60, max: 5 },
+    },
+  },
   session: {
     // Sliding 30-minute idle timeout (PRD): each request after 5 minutes extends it.
     expiresIn: 60 * 30,

@@ -44,6 +44,8 @@ export const PERMISSIONS = [
   "periods.lock",
   "users.manage",
   "settings.manage",
+  /** Read the audit trail and run the books health check. */
+  "audit.view",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -69,7 +71,7 @@ const ROLE_PERMISSIONS: Record<RoleName, readonly Permission[]> = {
     "expenses.reviewOwnProjects",
     "projects.viewOwn",
   ],
-  AUDITOR: ["banking.view", "projects.viewAll", "reports.view", "reports.export"],
+  AUDITOR: ["banking.view", "projects.viewAll", "reports.view", "reports.export", "audit.view"],
 };
 
 export function isRole(value: string): value is RoleName {

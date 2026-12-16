@@ -77,6 +77,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     available: true,
     show: (roles) => can(roles, "settings.manage"),
   },
+  { label: "Audit trail", href: "/settings/audit", stage: "Weeks 13–16", available: true, show: (roles) => can(roles, "audit.view") },
+  { label: "Books health", href: "/settings/books-health", stage: "Weeks 13–16", available: true, show: (roles) => can(roles, "audit.view") },
   { label: "Security", href: "/settings/security", stage: "Week 1", available: true },
 ];
 

@@ -45,7 +45,7 @@ test("Auditor reads and exports but changes nothing", () => {
   const granted = permissionsFor(["AUDITOR"]);
   assert.deepEqual(
     [...granted].sort(),
-    ["banking.view", "projects.viewAll", "reports.export", "reports.view"],
+    ["audit.view", "banking.view", "projects.viewAll", "reports.export", "reports.view"],
   );
 });
 

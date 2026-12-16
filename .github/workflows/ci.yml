@@ -139,6 +139,14 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -c assistant.txt -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
             -d '{"email":"ci-assistant@example.com","password":"ci-password-0456"}' http://localhost:3000/api/auth/sign-in/email)
           echo "   sign-in: $code"; test "$code" = "200"
+          echo "   repeated wrong passwords are stopped"
+          limited=no
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
+              -d '{"email":"ci-admin@example.com","password":"wrong-password"}' http://localhost:3000/api/auth/sign-in/email)
+            if [ "$code" = "429" ]; then limited=yes; break; fi
+          done
+          test "$limited" = "yes"
           for page in /vouchers /vouchers/new; do
             curl -s -b assistant.txt -o "page.html" -w "   $page: %{http_code}\n" "http://localhost:3000$page"
           done
@@ -238,6 +246,8 @@ jobs:
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/opening-balances | grep -q 'denied=1'
+          curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/audit | grep -q 'denied=1'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/cron/nightly)" = 401
           curl -s -b assistant.txt -o page.html -w "   /go-live: %{http_code}\n" http://localhost:3000/go-live
           grep -q 'Opening balances clearing at zero' page.html
           curl -s -b assistant.txt -o page.html -w "   /go-live/compare: %{http_code}\n" http://localhost:3000/go-live/compare
