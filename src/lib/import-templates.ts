@@ -98,8 +98,12 @@ export type ImportRow = { line: number; values: Record<string, string> };
  * in the file) and any required column that has no header.
  */
 export function readTable(kind: ImportKind, text: string): { rows: ImportRow[]; missing: string[]; unknown: string[] } {
+  return readColumns(IMPORTS[kind].columns, text);
+}
+
+/** Reads a CSV against any set of columns; see readTable. */
+export function readColumns(columns: readonly Column[], text: string): { rows: ImportRow[]; missing: string[]; unknown: string[] } {
   const table = splitCsv(text.replace(/^\uFEFF/, ""), { keepBlank: true });
-  const columns: readonly Column[] = IMPORTS[kind].columns;
   const header = table[0] ?? [];
   const index = new Map<string, number>();
   const unknown: string[] = [];

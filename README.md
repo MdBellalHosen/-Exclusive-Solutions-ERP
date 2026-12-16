@@ -20,7 +20,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Bills, payments, VDS, imports | 6–7 | Done |
 | Banks, cheques, expenses | 8 | Done |
 | Projects, tax books, reports | 9–10 | Done |
-| Testing, opening balances | 11–12 | In progress: opening invoices, bills and advances, and spreadsheet imports done |
+| Testing, opening balances | 11–12 | Done: opening balances, imports, go-live checklist and comparison with the old books; testing with the accounts team next |
 | Go-live and parallel run | 13–16 | Not started |
 
 Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR and payroll (Phase 4).
@@ -79,6 +79,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | --- | --- | --- |
 | Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print |
 | Chart of accounts | Everyone who works with the books; Admins change it | Account tree with balances; add, rename, deactivate |
+| Go-live | Everyone who works with the books; Accountants and Admins sign off | A checklist worked out from the data (company details, users with two-step sign-in, banks, opening balances, 3900 at zero, VAT rate, earlier months locked, opening trial balance agreeing with the old books); compare the old trial balance, customer or supplier balances from a CSV, at go-live or any month end of the parallel run; the accounts team's sign-off |
 | Import | Assistants and up import customers, suppliers and employees; Accountants and Admins import unpaid invoices and bills | From a spreadsheet saved as CSV, with a template for each; check the file first (nothing is saved), then import; rows already in the system are skipped, so a file can be imported again after fixing its problem rows |
 | Opening balances | Accountants and Admins bring over documents; an Admin posts the account balances | The old books on the go-live date in four steps: customers' unpaid invoices and suppliers' unpaid bills one by one (with their own dates, so aging and payments work from day one; foreign bills keep their booked rate), advances by customer, supplier and employee, then every other account's balance. Each posts against 3900 Opening balances clearing, which ends at zero. Entries can be removed until something is settled against them |
 | Periods | Admin locks and unlocks; others read | Month-end close; add the next fiscal year |
@@ -109,6 +110,8 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 For field staff to submit expenses, an Admin gives them a login (Project manager role) and the accountant links that login to their name on the Employees page. On a phone, the **+ Expense** button at the top opens the form. Receipt photos (JPG, PNG, WebP, HEIC or PDF, up to 3 MB) are kept in the database for now and shown only to the submitter, the project's manager and the accounts team.
 
 Project costs count against the budget head of their account: equipment (5100, 5200), mounting structure (5150), cabling (5160), labour (5300, 5400), transport (5500) and other (5600 and the rest). An Admin can change an account's head on the Chart of accounts page.
+
+Moving from the old books: see [docs/GO-LIVE.md](docs/GO-LIVE.md) for the go-live steps, the testing checklist and the parallel run.
 
 ## Users and login
 

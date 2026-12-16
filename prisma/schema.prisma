@@ -227,6 +227,8 @@ model Company {
   attachments        Attachment[]
   auditLogs          AuditLog[]
   monthlyBalances    MonthlyBalance[]
+  booksChecks        BooksCheck[]
+  goLiveSignoffs     GoLiveSignoff[]
 
   @@map("companies")
 }
@@ -265,6 +267,8 @@ model User {
   employee                 Party?           @relation("EmployeeLogin")
   attachments              Attachment[]
   auditLogs                AuditLog[]
+  booksChecks              BooksCheck[]
+  goLiveSignoffs           GoLiveSignoff[]
 
   @@map("users")
 }
@@ -1212,4 +1216,50 @@ model AuditLog {
   @@index([companyId, entity, entityId])
   @@index([companyId, createdAt])
   @@map("audit_logs")
+}
+
+// ─── Go-live ──────────────────────────────────────────────────────────────
+
+enum BooksCheckKind {
+  TRIAL_BALANCE
+  CUSTOMERS
+  SUPPLIERS
+}
+
+/// A comparison with the old books: their trial balance, or what each customer or supplier owes.
+model BooksCheck {
+  id           String         @id @default(cuid())
+  companyId    String         @map("company_id")
+  kind         BooksCheckKind
+  asOf         DateTime       @map("as_of") @db.Date
+  /// Compared with the opening balances only, rather than everything posted up to asOf.
+  openingOnly  Boolean        @default(false) @map("opening_only")
+  fileName     String?        @map("file_name")
+  matched      Int
+  differences  Int
+  /// The compared rows, as shown on screen.
+  result       Json
+  createdById  String         @map("created_by_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  company   Company @relation(fields: [companyId], references: [id])
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([companyId, createdAt])
+  @@map("books_checks")
+}
+
+/// The accounts team's sign-off that the system is ready to replace the old books.
+model GoLiveSignoff {
+  id        String   @id @default(cuid())
+  companyId String   @map("company_id")
+  userId    String   @map("user_id")
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([companyId, userId])
+  @@map("go_live_signoffs")
 }
