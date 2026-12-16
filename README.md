@@ -18,7 +18,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Vouchers, ledger, approvals | 2–3 | Done |
 | Invoices, receipts, milestones | 4–5 | Done |
 | Bills, payments, VDS, imports | 6–7 | Done |
-| Banks, cheques, expenses | 8 | In progress: cash and bank books and cheque register done; reconciliation and expenses next |
+| Banks, cheques, expenses | 8 | In progress: cash and bank books, cheque register and bank reconciliation done; expenses next |
 | Projects, tax books, reports | 9–10 | Not started |
 | Testing, opening balances | 11–12 | Not started |
 | Go-live and parallel run | 13–16 | Not started |
@@ -90,6 +90,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Bills | Assistants draft; Accountants and Admins post | Supplier bills for a project or general expense, with input VAT from the supplier's Mushak 6.3; foreign bills at their exchange rate; landed-cost bills for an import's freight, duty, import VAT, AT, AIT, C&F and bank charges, with landed cost per unit |
 | Debit notes | Assistants draft; Accountants and Admins post | Changes to posted Taka bills: goods returned or prices cut (with the supplier's Mushak 6.7) and price rises (their Mushak 6.8) |
 | Cash and bank | Everyone who works with the books; Admin adds accounts | Cash boxes, bank accounts and wallets with balances; day-by-day cash and bank books; a warning when cash would go below zero; bank and wallet charges split out to 6600 on receipts and payments |
+| Bank reconciliation | Accountants and Admins | Import the bank statement as CSV, match lines to the books automatically or by hand, book bank charges and interest, complete and print the reconciliation statement |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |
 | Supplier payments | Assistants and up record; the approval limit applies | Pay bills with VDS and TDS withheld and a Mushak 6.6 certificate; advances and LC margin, set off later; exchange gain or loss on foreign bills |

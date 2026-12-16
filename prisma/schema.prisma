@@ -691,7 +691,7 @@ model LedgerEntry {
   account          Account             @relation(fields: [accountId], references: [id])
   party            Party?              @relation(fields: [partyId], references: [id])
   project          Project?            @relation(fields: [projectId], references: [id])
-  statementMatches BankStatementLine[]
+  statementMatch   BankStatementLine?
 
   @@index([companyId, accountId, date])
   @@index([companyId, date])
@@ -1056,7 +1056,8 @@ model BankStatementLine {
   debit            Decimal  @default(0) @db.Decimal(18, 2)
   credit           Decimal  @default(0) @db.Decimal(18, 2)
   balance          Decimal? @db.Decimal(18, 2)
-  matchedEntryId   String?  @map("matched_entry_id")
+  /// The ledger entry this bank line was matched to; an entry matches one bank line at most.
+  matchedEntryId   String?  @unique @map("matched_entry_id")
   reconciliationId String?  @map("reconciliation_id")
   importedAt       DateTime @default(now()) @map("imported_at")
 
