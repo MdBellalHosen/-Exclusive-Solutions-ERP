@@ -7,10 +7,12 @@ import { prisma } from "@/lib/db";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/labels";
 import { formatTaka } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
+import { COST_HEAD_LABELS, isCostHead } from "@/lib/project-costing";
 import { requireUser } from "@/lib/session";
 import { trialBalance } from "@/modules/ledger/balances";
 import { AccountRowActions } from "./account-row-actions";
 import { AddAccountForm } from "./add-account-form";
+import { CostHeadSelect } from "./cost-head-select";
 
 export const metadata: Metadata = { title: "Chart of accounts" };
 
@@ -99,6 +101,14 @@ export default async function ChartOfAccountsPage() {
                     : FLAG_LABELS.filter(([flag]) => row[flag])
                         .map(([, label]) => label)
                         .join(", ")}
+                  {!row.isGroup && row.type === "EXPENSE" &&
+                    (isAdmin ? (
+                      <CostHeadSelect id={row.id} value={row.costHead} />
+                    ) : (
+                      <span className="text-xs">
+                        Budget head: {row.costHead && isCostHead(row.costHead) ? COST_HEAD_LABELS[row.costHead].split(" (")[0] : "Other"}
+                      </span>
+                    ))}
                 </td>
                 <td className={`px-4 py-2 text-right tabular-nums ${row.isGroup ? "font-semibold" : ""}`}>
                   {balanceLabel(row.balance)}

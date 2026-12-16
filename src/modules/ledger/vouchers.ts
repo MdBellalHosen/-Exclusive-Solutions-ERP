@@ -330,6 +330,34 @@ export async function cancelVoucher(db: Db, voucherId: string, companyId: string
 }
 
 /** The posting itself; callers have already checked who may post. */
+/**
+ * Refuses income or cost lines tagged to a closed or cancelled project. Receivable, retention and
+ * payable lines still post, so the customer can pay and suppliers can be paid after closing.
+ */
+async function checkClosedProjects(tx: Tx, companyId: string, lines: { accountId: string; projectId: string | null }[]) {
+  const tagged = lines.filter((line) => line.projectId);
+  if (tagged.length === 0) return;
+  const closed = await tx.project.findMany({
+    where: { companyId, id: { in: tagged.map((line) => line.projectId as string) }, status: { in: ["CLOSED", "CANCELLED"] } },
+    select: { id: true, code: true, status: true },
+  });
+  if (closed.length === 0) return;
+  const profitAccounts = await tx.account.findMany({
+    where: { id: { in: tagged.map((line) => line.accountId) }, type: { in: ["INCOME", "EXPENSE"] } },
+    select: { id: true },
+  });
+  const blocked = tagged.find(
+    (line) => profitAccounts.some((a) => a.id === line.accountId) && closed.some((p) => p.id === line.projectId),
+  );
+  if (blocked) {
+    const project = closed.find((p) => p.id === blocked.projectId)!;
+    throw new LedgerError(
+      "INVALID_INPUT",
+      `Project ${project.code} is ${project.status === "CLOSED" ? "closed" : "cancelled"}, so no more income or costs can be posted to it. Reopen it on the project page first.`,
+    );
+  }
+}
+
 async function postInTransaction(
   tx: Tx,
   voucher: VoucherWithLines,
@@ -370,6 +398,9 @@ async function postInTransaction(
     })),
     { allowInactive: options.allowInactive },
   );
+
+  // A closed project's profit is final (PRD PRJ-6); collections and payments may still settle it.
+  await checkClosedProjects(tx, voucher.companyId, voucher.lines);
 
   // A payment settling bills must not pay more than is still owed on them.
   await checkBillSettlements(tx, voucher.id);

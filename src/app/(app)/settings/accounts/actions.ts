@@ -6,7 +6,7 @@ import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { parseVoucherPayload } from "@/lib/voucher-form";
-import { createAccount, renameAccount, setAccountActive } from "@/modules/ledger/accounts";
+import { createAccount, renameAccount, setAccountActive, setAccountCostHead } from "@/modules/ledger/accounts";
 import { isLedgerError } from "@/modules/ledger/errors";
 import { postOpeningBalances } from "@/modules/ledger/vouchers";
 
@@ -106,4 +106,12 @@ export async function postOpeningBalancesAction(
   revalidatePath("/settings/accounts");
   revalidatePath("/vouchers");
   redirect(`/vouchers/${voucherId}`);
+}
+
+export async function setCostHeadAction(_prev: AccountActionState, formData: FormData): Promise<AccountActionState> {
+  const user = await requireUser();
+  return run(async () => {
+    await setAccountCostHead(prisma, field(formData, "id"), DEFAULT_COMPANY_ID, field(formData, "costHead") || null, user);
+    return "Saved.";
+  });
 }

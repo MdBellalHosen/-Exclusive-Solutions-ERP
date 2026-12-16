@@ -19,7 +19,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Invoices, receipts, milestones | 4–5 | Done |
 | Bills, payments, VDS, imports | 6–7 | Done |
 | Banks, cheques, expenses | 8 | Done |
-| Projects, tax books, reports | 9–10 | Not started |
+| Projects, tax books, reports | 9–10 | In progress: project budgets and profit done; tax books, reports and dashboard next |
 | Testing, opening balances | 11–12 | Not started |
 | Go-live and parallel run | 13–16 | Not started |
 
@@ -99,9 +99,12 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Supplier payments | Assistants and up record; the approval limit applies | Pay bills with VDS and TDS withheld and a Mushak 6.6 certificate; advances and LC margin, set off later; exchange gain or loss on foreign bills |
 | Tax rates | Admin changes; others read | VAT, VDS and TDS rates with the dates they apply; a new rate ends the old one |
 | Projects | Assistants and up set up; Project managers see their own | Contract value, retention and defect liability; milestones that each raise a draft invoice; billed against contract |
+| Project profit and budget | Assistants and up set budgets; Project managers see their own | Budget by cost head against actual cost; revenue, cost, gross margin and cash in against cash out; running projects by lowest margin or most overdue; a closed project takes no more income or costs, but its customer can still pay (retention included) and its suppliers can still be paid |
 | Aging & retention | Everyone who works with the books | What each customer owes, in 0–30, 31–60, 61–90 and 90+ day buckets, on any date; retention held and when it falls due |
 
 For field staff to submit expenses, an Admin gives them a login (Project manager role) and the accountant links that login to their name on the Employees page. On a phone, the **+ Expense** button at the top opens the form. Receipt photos (JPG, PNG, WebP, HEIC or PDF, up to 3 MB) are kept in the database for now and shown only to the submitter, the project's manager and the accounts team.
+
+Project costs count against the budget head of their account: equipment (5100, 5200), mounting structure (5150), cabling (5160), labour (5300, 5400), transport (5500) and other (5600 and the rest). An Admin can change an account's head on the Chart of accounts page.
 
 ## Users and login
 

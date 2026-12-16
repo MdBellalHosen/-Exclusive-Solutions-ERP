@@ -4,13 +4,17 @@ import { notFound, redirect } from "next/navigation";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { toBusinessDate } from "@/lib/fiscal-year";
 import { PROJECT_STATUS_LABELS } from "@/lib/labels";
 import { formatPercent, parsePercent } from "@/lib/milestones";
 import { formatTaka, toPaisa } from "@/lib/money";
 import { can, projectAccess } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { budgetFormValues, projectPnl } from "@/modules/projects/costing";
 import { getProject, projectBilling, projectDates } from "@/modules/projects/projects";
 import { projectFormOptions } from "../form-options";
+import { BudgetForm } from "./budget-form";
+import { ProjectPnl } from "./project-pnl";
 import { MilestonesEditor, type MilestoneRow } from "../milestones-editor";
 import { ProjectForm } from "../project-form";
 
@@ -27,8 +31,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   if (!project || (access === "own" && project.managerId !== user.id)) notFound();
 
   const canEdit = can(user.roles, "documents.draft");
-  const [billing, options] = await Promise.all([
+  const [billing, pnl, budgets, options] = await Promise.all([
     projectBilling(prisma, DEFAULT_COMPANY_ID, project.id),
+    projectPnl(prisma, DEFAULT_COMPANY_ID, project.id, { today: toBusinessDate() }),
+    prisma.projectBudget.findMany({ where: { projectId: project.id } }),
     canEdit
       ? projectFormOptions(DEFAULT_COMPANY_ID, { customerId: project.customerId, managerId: project.managerId })
       : Promise.resolve({
@@ -102,6 +108,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           </div>
         ))}
       </div>
+
+      <ProjectPnl pnl={pnl} />
+      {canEdit && !closed && <BudgetForm key={JSON.stringify(budgetFormValues(budgets))} projectId={project.id} values={budgetFormValues(budgets)} />}
+      {closed && (
+        <p className="rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-700">
+          This project is {project.status === "CLOSED" ? "closed" : "cancelled"}: no more income or costs can be posted to it. The customer
+          can still pay what they owe, retention included, and its suppliers can still be paid.
+        </p>
+      )}
 
       <MilestonesEditor
         key={JSON.stringify(milestones)}

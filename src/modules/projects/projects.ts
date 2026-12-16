@@ -229,6 +229,23 @@ async function refreshMilestoneAmounts(tx: Tx, projectId: string, contractValue:
   }
 }
 
+/** Work still in progress on a project stops it closing: it could never post afterwards. */
+async function checkReadyToClose(tx: Tx, projectId: string) {
+  const [invoices, bills, claims] = await Promise.all([
+    tx.invoice.count({ where: { projectId, status: "DRAFT" } }),
+    tx.bill.count({ where: { projectId, status: "DRAFT" } }),
+    tx.expenseClaim.count({ where: { projectId, status: { in: ["SUBMITTED", "APPROVED"] } } }),
+  ]);
+  const open = [
+    invoices ? `${invoices} draft invoice${invoices === 1 ? "" : "s"}` : "",
+    bills ? `${bills} draft bill${bills === 1 ? "" : "s"}` : "",
+    claims ? `${claims} expense claim${claims === 1 ? "" : "s"} waiting for approval` : "",
+  ].filter(Boolean);
+  if (open.length > 0) {
+    throw new LedgerError("INVALID_INPUT", `Post or cancel the project's ${open.join(" and ")} before closing it.`);
+  }
+}
+
 export async function updateProject(db: Db, projectId: string, input: ProjectInput, actor: Actor): Promise<void> {
   requireDrafting(actor, "Your role cannot change projects.");
   const data = cleanProject(input);
@@ -244,6 +261,9 @@ export async function updateProject(db: Db, projectId: string, input: ProjectInp
       if (invoiced > 0) {
         throw new LedgerError("INVALID_INPUT", "This project already has invoices, so its customer cannot change.");
       }
+    }
+    if ((data.status === "CLOSED" || data.status === "CANCELLED") && existing.status !== data.status) {
+      await checkReadyToClose(tx, projectId);
     }
     await tx.project.update({
       where: { id: projectId },
