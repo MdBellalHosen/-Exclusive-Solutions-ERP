@@ -5,6 +5,7 @@
  */
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { can } from "../../lib/permissions.ts";
+import { isCostHead } from "../../lib/project-costing.ts";
 import { writeAudit } from "./audit.ts";
 import { LedgerError } from "./errors.ts";
 import type { Actor, Db } from "./types.ts";
@@ -173,6 +174,36 @@ export async function setAccountActive(
       entityId: accountId,
       before: { active: account.active },
       after: { active },
+    });
+  });
+}
+
+/** Sets the project budget head a cost account counts against, or clears it (counts as Other). */
+export async function setAccountCostHead(
+  db: Db,
+  accountId: string,
+  companyId: string,
+  costHead: string | null,
+  actor: Actor,
+): Promise<void> {
+  requireAdmin(actor);
+  if (costHead !== null && !isCostHead(costHead)) throw new LedgerError("INVALID_INPUT", "Choose a budget head.");
+  await db.$transaction(async (tx) => {
+    const account = await tx.account.findUnique({ where: { id: accountId } });
+    if (!account || account.companyId !== companyId) throw new LedgerError("NOT_FOUND", "Account not found.");
+    if (account.type !== "EXPENSE" || account.isGroup) {
+      throw new LedgerError("INVALID_INPUT", "Only cost accounts that take postings count against a project budget.");
+    }
+    if (account.costHead === costHead) return;
+    await tx.account.update({ where: { id: accountId }, data: { costHead } });
+    await writeAudit(tx, {
+      companyId,
+      userId: actor.id,
+      action: "UPDATE",
+      entity: "account",
+      entityId: accountId,
+      before: { costHead: account.costHead },
+      after: { costHead },
     });
   });
 }

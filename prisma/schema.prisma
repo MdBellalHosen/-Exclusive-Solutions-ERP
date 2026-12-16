@@ -424,6 +424,8 @@ model Account {
   isReceivable   Boolean     @default(false) @map("is_receivable")
   isPayable      Boolean     @default(false) @map("is_payable")
   isTax          Boolean     @default(false) @map("is_tax")
+  /// For a cost account: the project budget head its postings count against.
+  costHead       CostHead?   @map("cost_head")
   currency       String      @default("BDT") @db.Char(3)
   active         Boolean     @default(true)
   description    String?

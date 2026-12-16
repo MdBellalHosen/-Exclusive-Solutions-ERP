@@ -9,10 +9,15 @@ export type AccountTypeName = "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXP
 
 export type AccountFlag = "isCash" | "isBank" | "isMobileWallet" | "isReceivable" | "isPayable" | "isTax";
 
+/** Matches the CostHead enum; see src/lib/project-costing.ts. */
+export type CostHeadName = "EQUIPMENT" | "STRUCTURE" | "CABLING" | "LABOUR" | "TRANSPORT" | "OTHER";
+
 export type AccountNode = {
   code: string;
   name: string;
   flags?: AccountFlag[];
+  /** For a cost account: the project budget head it counts against. */
+  costHead?: CostHeadName;
   children?: AccountNode[];
 };
 
@@ -131,12 +136,14 @@ export const DEFAULT_CHART_OF_ACCOUNTS: RootAccountGroup[] = [
     name: "Direct costs",
     type: "EXPENSE",
     children: [
-      { code: "5100", name: "Equipment cost" },
-      { code: "5200", name: "Import costs (freight, duty, C&F)" },
-      { code: "5300", name: "Installation labour" },
-      { code: "5400", name: "Subcontractors" },
-      { code: "5500", name: "Transport to site" },
-      { code: "5600", name: "Site expenses" },
+      { code: "5100", name: "Equipment cost", costHead: "EQUIPMENT" },
+      { code: "5150", name: "Mounting structure", costHead: "STRUCTURE" },
+      { code: "5160", name: "Cables and electrical accessories", costHead: "CABLING" },
+      { code: "5200", name: "Import costs (freight, duty, C&F)", costHead: "EQUIPMENT" },
+      { code: "5300", name: "Installation labour", costHead: "LABOUR" },
+      { code: "5400", name: "Subcontractors", costHead: "LABOUR" },
+      { code: "5500", name: "Transport to site", costHead: "TRANSPORT" },
+      { code: "5600", name: "Site expenses", costHead: "OTHER" },
     ],
   },
   {
@@ -165,6 +172,7 @@ export type FlatAccount = {
   parentCode: string | null;
   isGroup: boolean;
   flags: AccountFlag[];
+  costHead: CostHeadName | null;
 };
 
 /** The tree as a flat list, parents before children. */
@@ -178,6 +186,7 @@ export function flattenChart(roots: readonly RootAccountGroup[] = DEFAULT_CHART_
       parentCode,
       isGroup: Boolean(node.children?.length),
       flags: node.flags ?? [],
+      costHead: node.costHead ?? null,
     });
     for (const child of node.children ?? []) walk(child, type, node.code);
   };

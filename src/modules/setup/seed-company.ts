@@ -78,6 +78,7 @@ async function upsertAccountTree(
     isReceivable: has("isReceivable"),
     isPayable: has("isPayable"),
     isTax: has("isTax"),
+    costHead: node.costHead ?? null,
   };
 
   const account = await db.account.upsert({

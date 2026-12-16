@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { toBusinessDate } from "@/lib/fiscal-year";
 import { requireUser } from "@/lib/session";
 import { isLedgerError } from "@/modules/ledger/errors";
+import { setProjectBudget } from "@/modules/projects/costing";
 import {
   createProject,
   invoiceMilestone,
@@ -101,4 +102,22 @@ export async function invoiceMilestoneAction(_prev: ProjectActionState, formData
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/invoices");
   redirect(`/invoices/${invoiceId}`);
+}
+
+export async function saveBudgetAction(_prev: ProjectActionState, formData: FormData): Promise<ProjectActionState> {
+  const user = await requireUser();
+  const projectId = String(formData.get("projectId") ?? "");
+  const budgets: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("budget.")) budgets[key.slice("budget.".length)] = String(value);
+  }
+  try {
+    await setProjectBudget(prisma, { companyId: DEFAULT_COMPANY_ID, projectId, budgets }, user);
+  } catch (error) {
+    if (isLedgerError(error)) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  return { message: "Budget saved." };
 }

@@ -54,3 +54,17 @@ test("the accounts used by the project posting rules exist as leaves", () => {
     assert.equal(byCode.get(code)?.isGroup, false, code);
   }
 });
+
+test("every direct cost account counts against a project budget head", () => {
+  for (const account of accounts) {
+    if (account.parentCode === "5000") assert.ok(account.costHead, `${account.code} has no cost head`);
+    if (account.costHead) {
+      assert.equal(account.type, "EXPENSE", account.code);
+      assert.equal(account.isGroup, false, account.code);
+    }
+  }
+  assert.deepEqual(
+    ["5100", "5150", "5160", "5300", "5500"].map((code) => byCode.get(code)?.costHead),
+    ["EQUIPMENT", "STRUCTURE", "CABLING", "LABOUR", "TRANSPORT"],
+  );
+});
