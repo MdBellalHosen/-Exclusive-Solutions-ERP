@@ -29,6 +29,7 @@ async function rejectsWith(promise: Promise<unknown>, code: LedgerErrorCode, mes
 
 async function setup() {
   const c = await createTestCompany();
+  await db.company.update({ where: { id: c.companyId }, data: { bin: "004567891-0101" } });
   const { id: customerId } = await createCustomer(
     db,
     { companyId: c.companyId, name: "Bogura Cold Storage Ltd.", customerType: "INDUSTRIAL", bin: "001112223-0101" },
