@@ -1,4 +1,5 @@
 import {
+  Eraser,
   BadgePercent,
   Banknote,
   BookOpen,
@@ -63,6 +64,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/settings/company": Building2,
   "/settings/audit": History,
   "/settings/books-health": HeartPulse,
+  "/settings/clear-data": Eraser,
   "/settings/security": ShieldCheck,
 };
 

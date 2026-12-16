@@ -17,6 +17,7 @@ import { BudgetForm } from "./budget-form";
 import { ProjectPnl } from "./project-pnl";
 import { MilestonesEditor, type MilestoneRow } from "../milestones-editor";
 import { ProjectForm } from "../project-form";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -153,6 +154,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           }}
         />
       </section>
+      {user.roles.includes("ADMIN") && <AdminPurge kind="project" id={project.id} label={`project ${project.code} ${project.name}`} />}
     </div>
   );
 }

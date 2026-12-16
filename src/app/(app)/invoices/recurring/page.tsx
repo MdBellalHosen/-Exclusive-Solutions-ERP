@@ -10,6 +10,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { listRecurringInvoices } from "@/modules/sales/recurring-invoices";
 import { ContractButton } from "./contract-buttons";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Recurring invoices" };
 
@@ -88,6 +89,11 @@ export default async function RecurringInvoicesPage() {
                   <td className="px-3 py-2 tabular-nums">{c.endDate ? formatDate(c.endDate) : "—"}</td>
                   <td className="px-3 py-2 text-right">
                     {editable && <ContractButton intent={c.active ? "pause" : "resume"} id={c.id} label={c.active ? "Pause" : "Resume"} />}
+                    {user.roles.includes("ADMIN") && (
+                      <span className="ml-3 text-sm">
+                        <AdminPurge kind="recurring_invoice" id={c.id} label={`"${c.name}"`} compact stay />
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

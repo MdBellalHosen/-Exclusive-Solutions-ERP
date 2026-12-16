@@ -10,6 +10,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { getDebitNote } from "@/modules/purchases/debit-notes";
 import { DebitNoteActions } from "./debit-note-actions";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Debit note" };
 
@@ -153,6 +154,7 @@ export default async function DebitNotePage({ params }: { params: Promise<{ id: 
         canEdit={note.status === "DRAFT" && can(user.roles, "documents.draft")}
         canPost={note.status === "DRAFT" && can(user.roles, "documents.post")}
       />
+      {user.roles.includes("ADMIN") && <AdminPurge kind="debit_note" id={note.id} label={`debit note ${note.number}`} />}
     </div>
   );
 }

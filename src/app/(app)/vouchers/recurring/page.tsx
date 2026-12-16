@@ -11,6 +11,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { listRecurring } from "@/modules/ledger/recurring";
 import { RecurringButton } from "./recurring-buttons";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Recurring vouchers" };
 
@@ -81,6 +82,11 @@ export default async function RecurringPage() {
                   <td className="px-3 py-2 tabular-nums">{t.endDate ? formatDate(t.endDate) : "—"}</td>
                   <td className="px-3 py-2 text-right">
                     {editable && <RecurringButton intent={t.active ? "pause" : "resume"} id={t.id} label={t.active ? "Pause" : "Resume"} />}
+                    {user.roles.includes("ADMIN") && (
+                      <span className="ml-3 text-sm">
+                        <AdminPurge kind="recurring_voucher" id={t.id} label={`"${t.name}"`} compact stay />
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

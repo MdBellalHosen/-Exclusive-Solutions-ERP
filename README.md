@@ -150,6 +150,7 @@ Keeping it safe once live: see [docs/OPERATIONS.md](docs/OPERATIONS.md) for the 
 - Sessions end after 30 minutes without activity. In production, sign-in is limited to 5 attempts a minute from one address.
 - What each role may do is defined in `src/lib/permissions.ts`.
 - Admins have full control without breaking the books. **Edit (Admin)** on a posted voucher, invoice or Taka bill corrects it in one step (a reversal, a full credit note or a full debit note) and opens a draft copy to change and post again; the original and its correction stay in the books. Admins can **delete** a customer, supplier or account that was never used (used ones are deactivated), and may approve their own payment vouchers above the approval limit. See `src/modules/admin/full-control.ts`.
+- **Delete (Admin)** removes any voucher, invoice, bill, credit or debit note, expense, project, cheque or recurring template completely, posted or not, with everything that hangs off it (ledger lines, monthly totals, notes, payment matches), so the books still balance. The ledger stays insert-only for everything else: only `src/modules/admin/purge.ts` may delete entries, for its own transaction. **Settings → Clear all entries** empties every transaction for a fresh start (type CLEAR), keeping the company, chart of accounts, tax rates and users. Both are written to the audit trail. Removing posted records can make VAT returns already filed stop matching the books.
 
 ## Scripts
 

@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { PencilLine, Trash2 } from "lucide-react";
-import { deleteRecordAction, reopenPostedAction } from "@/app/(app)/admin-actions";
+import { deleteRecordAction, purgeRecordAction, reopenPostedAction } from "@/app/(app)/admin-actions";
+import type { PurgeKind } from "@/modules/admin/purge";
 
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm";
 const primary =
@@ -76,7 +77,7 @@ export function AdminDelete({
   name,
   compact = false,
 }: {
-  kind: "customer" | "supplier" | "account";
+  kind: "customer" | "supplier" | "employee" | "account";
   id: string;
   name: string;
   compact?: boolean;
@@ -103,6 +104,70 @@ export function AdminDelete({
       >
         {!compact && <Trash2 aria-hidden="true" className="size-4" />}
         {pending ? "Deleting…" : "Delete"}
+      </button>
+      {state?.error &&
+        (compact ? (
+          <span role="alert" className="ml-2 text-xs text-red-700">
+            {state.error}
+          </span>
+        ) : (
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {state.error}
+          </p>
+        ))}
+    </form>
+  );
+}
+
+const ALSO_REMOVED: Partial<Record<PurgeKind, string>> = {
+  voucher: "Its ledger lines go too. If it belongs to an invoice, bill, note or expense, that is deleted with it.",
+  invoice: "Its credit notes and ledger lines go too. Payments received for it stay, as unmatched money from the customer.",
+  bill: "Its debit notes and ledger lines go too. Payments made for it stay, as an advance to the supplier.",
+  credit_note: "Its ledger lines go too, and the invoice is owed in full again.",
+  debit_note: "Its ledger lines go too, and the bill goes back to its first amount.",
+  expense_claim: "Its payment voucher and ledger lines go too.",
+  project: "Milestones and budgets go too. Entries tagged with it keep their amounts but lose the project tag.",
+};
+
+/** Admin only: delete a record completely, as if it had never been entered. */
+export function AdminPurge({
+  kind,
+  id,
+  label,
+  compact = false,
+  stay = false,
+}: {
+  kind: PurgeKind;
+  id: string;
+  label: string;
+  compact?: boolean;
+  stay?: boolean;
+}) {
+  const [state, formAction, pending] = useActionState(purgeRecordAction, undefined);
+  const also = ALSO_REMOVED[kind];
+  return (
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        const message = `Delete ${label} completely?\n\n${also ? `${also}\n\n` : ""}This cannot be undone. Only the audit trail will show it existed.`;
+        if (!window.confirm(message)) event.preventDefault();
+      }}
+      className={compact ? "inline" : "space-y-2 print:hidden"}
+    >
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="id" value={id} />
+      {stay && <input type="hidden" name="stay" value="1" />}
+      <button
+        type="submit"
+        disabled={pending}
+        className={
+          compact
+            ? "text-red-700 hover:underline disabled:opacity-60"
+            : "inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+        }
+      >
+        {!compact && <Trash2 aria-hidden="true" className="size-4" />}
+        {pending ? "Deleting…" : compact ? "Delete" : "Delete (Admin)"}
       </button>
       {state?.error &&
         (compact ? (

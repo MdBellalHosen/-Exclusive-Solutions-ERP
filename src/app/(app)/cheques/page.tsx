@@ -10,6 +10,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { chequesDue, listCheques } from "@/modules/banking/cheques";
 import { ChequeRowActions } from "./cheque-row-actions";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Cheque register" };
 
@@ -143,6 +144,11 @@ export default async function ChequesPage({ searchParams }: { searchParams: Prom
                       <span className="whitespace-pre-line text-xs text-slate-500">
                         {cheque.clearedOn ? `Cleared ${formatDate(fromDbDate(cheque.clearedOn))}` : (cheque.notes ?? "")}
                       </span>
+                    )}
+                    {user.roles.includes("ADMIN") && (
+                      <div className="mt-1 text-xs">
+                        <AdminPurge kind="cheque" id={cheque.id} label={`cheque ${cheque.chequeNo}`} compact stay />
+                      </div>
                     )}
                   </td>
                 </tr>

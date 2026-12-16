@@ -10,7 +10,7 @@ import { formatTaka } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { getBill, inputVatClaimable, landedCostSummary } from "@/modules/purchases/bills";
-import { AdminReopen } from "@/components/admin-controls";
+import { AdminPurge, AdminReopen } from "@/components/admin-controls";
 import { toBusinessDate } from "@/lib/fiscal-year";
 import { BillActions } from "./bill-actions";
 
@@ -308,6 +308,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       {user.roles.includes("ADMIN") && bill.status === "POSTED" && !bill.isOpening && !foreign && (
         <AdminReopen kind="bill" id={bill.id} today={toBusinessDate()} />
       )}
+      {user.roles.includes("ADMIN") && <AdminPurge kind="bill" id={bill.id} label={`bill ${bill.number}`} />}
     </div>
   );
 }

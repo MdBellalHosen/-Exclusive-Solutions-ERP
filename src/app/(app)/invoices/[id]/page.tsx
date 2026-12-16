@@ -11,7 +11,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { addDays } from "@/lib/report-periods";
 import { requireUser } from "@/lib/session";
 import { getInvoice } from "@/modules/sales/invoices";
-import { AdminReopen } from "@/components/admin-controls";
+import { AdminPurge, AdminReopen } from "@/components/admin-controls";
 import { toBusinessDate } from "@/lib/fiscal-year";
 import { InvoiceActions } from "./invoice-actions";
 import { RepeatInvoiceForm } from "./repeat-form";
@@ -304,6 +304,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       {user.roles.includes("ADMIN") && invoice.status === "POSTED" && !invoice.isOpening && (
         <AdminReopen kind="invoice" id={invoice.id} today={toBusinessDate()} />
       )}
+      {user.roles.includes("ADMIN") && <AdminPurge kind="invoice" id={invoice.id} label={`invoice ${invoice.number}`} />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { requireUser } from "@/lib/session";
 import { employeeStatement } from "@/modules/expenses/employees";
 import { AdvanceText } from "../advance-text";
 import { AdvanceForm, EditEmployeeForm } from "../employee-forms";
+import { AdminDelete } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Employee" };
 
@@ -162,6 +163,7 @@ export default async function EmployeePage({
           logins={logins.map((l) => ({ id: l.id, label: `${l.name} (${l.email})` }))}
         />
       )}
+      {user.roles.includes("ADMIN") && <AdminDelete kind="employee" id={employee.id} name={employee.name} />}
     </div>
   );
 }

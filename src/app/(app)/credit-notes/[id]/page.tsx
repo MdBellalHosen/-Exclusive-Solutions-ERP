@@ -11,6 +11,7 @@ import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { getCreditNote } from "@/modules/sales/credit-notes";
 import { CreditNoteActions } from "./credit-note-actions";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Credit note" };
 
@@ -194,6 +195,7 @@ export default async function CreditNotePage({ params }: { params: Promise<{ id:
         canEdit={note.status === "DRAFT" && can(user.roles, "documents.draft")}
         canPost={note.status === "DRAFT" && can(user.roles, "documents.post")}
       />
+      {user.roles.includes("ADMIN") && <AdminPurge kind="credit_note" id={note.id} label={`credit note ${note.number}`} />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { listAttachments } from "@/modules/expenses/attachments";
 import { canSeeClaim, getClaim } from "@/modules/expenses/claims";
 import { ClaimStatus, claimStatusLabel } from "../claim-status";
 import { DecideClaimForm } from "./decide-form";
+import { AdminPurge } from "@/components/admin-controls";
 
 export const metadata: Metadata = { title: "Expense claim" };
 
@@ -119,6 +120,7 @@ export default async function ClaimPage({
           amount={formatTaka(claim.amount.toString())}
         />
       )}
+      {user.roles.includes("ADMIN") && <AdminPurge kind="expense_claim" id={claim.id} label={`the expense "${claim.description}"`} />}
     </div>
   );
 }
