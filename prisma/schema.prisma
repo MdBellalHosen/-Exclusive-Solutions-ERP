@@ -230,6 +230,7 @@ model Company {
   booksChecks        BooksCheck[]
   goLiveSignoffs     GoLiveSignoff[]
   recurringVouchers  RecurringVoucher[]
+  recurringInvoices  RecurringInvoice[]
 
   @@map("companies")
 }
@@ -271,6 +272,7 @@ model User {
   booksChecks              BooksCheck[]
   goLiveSignoffs           GoLiveSignoff[]
   recurringVouchers        RecurringVoucher[]
+  recurringInvoices        RecurringInvoice[]
 
   @@map("users")
 }
@@ -512,6 +514,7 @@ model Party {
   voucherLines  VoucherLine[]
   ledgerEntries LedgerEntry[]
   invoices      Invoice[]
+  recurringInvoices RecurringInvoice[]
   bills         Bill[]
   vdsCertificates VdsCertificate[]
   cheques       Cheque[]
@@ -555,6 +558,7 @@ model Project {
   voucherLines  VoucherLine[]
   ledgerEntries LedgerEntry[]
   invoices      Invoice[]
+  recurringInvoices RecurringInvoice[]
   bills         Bill[]
   billLines     BillLine[]
   expenseClaims ExpenseClaim[]
@@ -756,6 +760,8 @@ model Invoice {
   isOpening       Boolean        @default(false) @map("is_opening")
   notes           String?
   voucherId       String?        @unique @map("voucher_id")
+  /// The contract this invoice was drafted from, when it repeats.
+  recurringInvoiceId String?     @map("recurring_invoice_id")
   createdById     String         @map("created_by_id")
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
@@ -765,6 +771,7 @@ model Invoice {
   project     Project?          @relation(fields: [projectId], references: [id])
   milestone   ProjectMilestone? @relation(fields: [milestoneId], references: [id])
   voucher     Voucher?          @relation(fields: [voucherId], references: [id])
+  recurringInvoice RecurringInvoice? @relation(fields: [recurringInvoiceId], references: [id])
   createdBy   User              @relation(fields: [createdById], references: [id])
   lines       InvoiceLine[]
   allocations Allocation[]
@@ -1245,6 +1252,41 @@ model RecurringVoucher {
 
   @@index([companyId, nextDate])
   @@map("recurring_vouchers")
+}
+
+/// A contract billed on a schedule, such as an O&M or consultancy fee paid monthly or yearly. Each
+/// time it falls due a draft invoice is made from it, to be checked and posted like any other.
+model RecurringInvoice {
+  id            String    @id @default(cuid())
+  companyId     String    @map("company_id")
+  name          String
+  customerId    String    @map("customer_id")
+  projectId     String?   @map("project_id")
+  /// The invoice lines: description, quantity, unit, unit price, discount, VAT rate code, income account.
+  lines         Json
+  notes         String?
+  /// Months between invoices: 1, 3, 6 or 12.
+  everyMonths   Int       @map("every_months")
+  /// 1–31; 29–31 fall on the last day of shorter months.
+  dayOfMonth    Int       @map("day_of_month")
+  /// Days from the invoice date to its due date; none when its invoices have no due date.
+  dueDays       Int?      @map("due_days")
+  nextDate      DateTime  @map("next_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  active        Boolean   @default(true)
+  lastInvoiceId String?   @map("last_invoice_id")
+  createdById   String    @map("created_by_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  customer  Party     @relation(fields: [customerId], references: [id])
+  project   Project?  @relation(fields: [projectId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+  invoices  Invoice[]
+
+  @@index([companyId, nextDate])
+  @@map("recurring_invoices")
 }
 
 /// Sign-in attempts per address, for Better Auth's rate limit (PRD "login rate limiting").

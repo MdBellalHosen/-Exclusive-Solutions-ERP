@@ -42,11 +42,16 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             Mushak 6.3 tax invoices. A draft gets its serial number when it is posted.
           </p>
         </div>
-        {can(user.roles, "documents.draft") && (
-          <Link href="/invoices/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
-            New invoice
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/invoices/recurring" className="text-sm text-brand-700 underline">
+            Recurring invoices
           </Link>
-        )}
+          {can(user.roles, "documents.draft") && (
+            <Link href="/invoices/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+              New invoice
+            </Link>
+          )}
+        </div>
       </header>
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
