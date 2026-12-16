@@ -14,6 +14,7 @@ import { checkVoucherLines, formatVoucherNumber } from "../../lib/voucher.ts";
 import { checkBillSettlements, issueVdsCertificate } from "../purchases/settlement-hooks.ts";
 import { writeAudit } from "./audit.ts";
 import { LedgerError } from "./errors.ts";
+import { SYSTEM_ACCOUNT_CODES } from "./system-accounts.ts";
 import {
   MANUAL_VOUCHER_TYPES,
   type Actor,
@@ -552,7 +553,7 @@ export async function reverseVoucherInTx(
   voucherId: string,
   companyId: string,
   actor: Actor,
-  input: { date: string; reason: string },
+  input: { date: string; reason: string; allowOpening?: boolean },
 ): Promise<{ id: string; number: string }> {
   requirePermission(actor, "documents.post", "Your role cannot reverse vouchers.");
   const reason = input.reason.trim();
@@ -570,6 +571,12 @@ export async function reverseVoucherInTx(
   }
   if (original.reversedBy) {
     throw new LedgerError("ALREADY_REVERSED", `${original.number} has already been reversed.`);
+  }
+  if (original.reference === OPENING_DOCUMENT_REFERENCE && !input.allowOpening) {
+    throw new LedgerError(
+      "INVALID_INPUT",
+      `${original.number} brought a balance over from the old books. Remove it on the Opening balances page instead.`,
+    );
   }
   if (original.type === "SALES" || original.type === "PURCHASE") {
     throw new LedgerError(
@@ -658,6 +665,34 @@ export async function reverseVoucherInTx(
 /** Reference that marks the opening-balance journal (PRD COA-4). */
 export const OPENING_BALANCES_REFERENCE = "Opening balances";
 
+/** Reference on every voucher posted for a go-live invoice, bill or advance (src/modules/setup/opening-documents.ts). */
+export const OPENING_DOCUMENT_REFERENCE = "Opening document";
+
+/**
+ * Balances kept per customer, supplier or employee come in as opening documents, so that receipts,
+ * payments and aging work from day one; the account journal refuses them.
+ */
+async function checkOpeningAccounts(tx: Tx, companyId: string, accountIds: string[]) {
+  const partyKept = await tx.account.findFirst({
+    where: {
+      companyId,
+      id: { in: accountIds },
+      OR: [
+        { isReceivable: true },
+        { isPayable: true },
+        { code: { in: [SYSTEM_ACCOUNT_CODES.customerAdvances, SYSTEM_ACCOUNT_CODES.supplierAdvances, SYSTEM_ACCOUNT_CODES.staffAdvances] } },
+      ],
+    },
+    select: { code: true, name: true },
+  });
+  if (partyKept) {
+    throw new LedgerError(
+      "INVALID_ACCOUNT",
+      `${partyKept.code} ${partyKept.name} is kept per customer, supplier or employee. Enter it as unpaid invoices, unpaid bills or advances on the Opening balances page; their total then shows against 3900 Opening balances clearing.`,
+    );
+  }
+}
+
 /**
  * Posts the balances carried over from the old books as one journal voucher on
  * the go-live date. Admin only, debit must equal credit, and it can be done once
@@ -689,6 +724,7 @@ export async function postOpeningBalances(
     const nonZero = cleanLines(input.lines).filter(
       (line) => toPaisa(line.debit) !== 0n || toPaisa(line.credit) !== 0n,
     );
+    await checkOpeningAccounts(tx, input.companyId, nonZero.map((line) => line.accountId));
     const year = await findFiscalYear(tx, input.companyId, input.date);
     const { lines, total } = await checkLines(tx, input.companyId, "JOURNAL", nonZero);
 

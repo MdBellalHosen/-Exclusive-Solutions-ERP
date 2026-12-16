@@ -85,6 +85,9 @@ async function prepareCreditNote(tx: Tx, input: CreditNoteInput) {
   });
   if (!invoice) throw new LedgerError("NOT_FOUND", "Invoice not found.");
   if (invoice.status !== "POSTED") throw new LedgerError("INVALID_STATUS", "Only posted invoices can be credited.");
+  if (invoice.isOpening) {
+    throw new LedgerError("INVALID_INPUT", "This balance came over from the old books. Correct it there, or remove and enter it again on the Opening balances page.");
+  }
   if (input.date < fromDbDate(invoice.date)) {
     throw new LedgerError("INVALID_INPUT", "A credit note cannot be dated before its invoice.");
   }

@@ -19,10 +19,28 @@ function paisa(value: string | undefined): bigint {
 const cell =
   "block w-full rounded-md border border-slate-300 px-2 py-1 text-right text-sm tabular-nums focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
 
-export function OpeningBalancesForm({ accounts, defaultDate }: { accounts: AccountOption[]; defaultDate: string }) {
+/**
+ * The account journal. `clearing` is what the opening invoices, bills and advances have put on
+ * 3900 Opening balances clearing: the journal starts with the opposite, so 3900 ends at zero and
+ * the documents' total stands in for the receivable, payable and advance balances.
+ */
+export function OpeningBalancesForm({
+  accounts,
+  defaultDate,
+  clearing,
+}: {
+  accounts: AccountOption[];
+  defaultDate: string;
+  clearing: { accountId: string; balance: string } | null;
+}) {
   const [state, formAction, pending] = useActionState(postOpeningBalancesAction, undefined);
   const [date, setDate] = useState(defaultDate);
-  const [amounts, setAmounts] = useState<Amounts>({});
+  const [amounts, setAmounts] = useState<Amounts>(() => {
+    const balance = clearing ? paisa(clearing.balance) : 0n;
+    if (!clearing || balance === 0n) return {};
+    const offset = fromPaisa(balance < 0n ? -balance : balance);
+    return { [clearing.accountId]: balance < 0n ? { debit: offset, credit: "" } : { debit: "", credit: offset } };
+  });
 
   const totalDebit = Object.values(amounts).reduce((sum, a) => sum + paisa(a.debit), 0n);
   const totalCredit = Object.values(amounts).reduce((sum, a) => sum + paisa(a.credit), 0n);
@@ -48,6 +66,11 @@ export function OpeningBalancesForm({ accounts, defaultDate }: { accounts: Accou
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="payload" value={payload} />
 
+      <p className="max-w-3xl text-sm text-slate-600">
+        Enter every account&apos;s balance from the old trial balance on the go-live day, except what customers, suppliers and
+        employees owe or hold: those came in through steps 1 to 3, and their total is already on 3900 Opening balances
+        clearing below. Debit must equal credit.
+      </p>
       <label className="block max-w-xs text-sm font-medium text-slate-700">
         Go-live date (the balances are as at the start of this day)
         <input

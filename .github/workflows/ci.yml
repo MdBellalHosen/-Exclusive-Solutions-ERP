@@ -237,6 +237,7 @@ jobs:
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
+          curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/opening-balances | grep -q 'denied=1'
           echo "Login smoke test passed."
 
       - name: Server log

@@ -746,6 +746,8 @@ model Invoice {
   total           Decimal        @default(0) @db.Decimal(18, 2)
   /// Share of the total held back until the defect liability period ends.
   retentionAmount Decimal        @default(0) @map("retention_amount") @db.Decimal(18, 2)
+  /// Unpaid at go-live: brought forward from the old books, not a tax invoice of this system.
+  isOpening       Boolean        @default(false) @map("is_opening")
   notes           String?
   voucherId       String?        @unique @map("voucher_id")
   createdById     String         @map("created_by_id")
@@ -866,6 +868,8 @@ model Bill {
   vatTotal          Decimal        @default(0) @map("vat_total") @db.Decimal(18, 2)
   /// Total in BDT.
   total             Decimal        @default(0) @db.Decimal(18, 2)
+  /// Unpaid at go-live: brought forward from the old books.
+  isOpening         Boolean        @default(false) @map("is_opening")
   notes             String?
   voucherId         String?        @unique @map("voucher_id")
   createdById       String         @map("created_by_id")

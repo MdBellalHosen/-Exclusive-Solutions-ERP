@@ -1,5 +1,6 @@
 /** Read-only queries for the voucher screens. */
 import type { VoucherStatus } from "@prisma/client";
+import { SYSTEM_ACCOUNT_CODES } from "./system-accounts.ts";
 import type { Db } from "./types.ts";
 
 export async function listVouchers(
@@ -68,11 +69,27 @@ export async function postingAccounts(db: Db, companyId: string) {
   const accounts = await db.account.findMany({
     where: { companyId, isGroup: false, active: true },
     orderBy: { code: "asc" },
-    select: { id: true, code: true, name: true, type: true, isCash: true, isBank: true, isMobileWallet: true },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      type: true,
+      isCash: true,
+      isBank: true,
+      isMobileWallet: true,
+      isReceivable: true,
+      isPayable: true,
+    },
   });
-  return accounts.map(({ isCash, isBank, isMobileWallet, ...account }) => ({
-    ...account,
-    isMoney: isCash || isBank || isMobileWallet,
+  const advances: string[] = [SYSTEM_ACCOUNT_CODES.customerAdvances, SYSTEM_ACCOUNT_CODES.supplierAdvances, SYSTEM_ACCOUNT_CODES.staffAdvances];
+  return accounts.map((account) => ({
+    id: account.id,
+    code: account.code,
+    name: account.name,
+    type: account.type,
+    isMoney: account.isCash || account.isBank || account.isMobileWallet,
+    /** Kept per customer, supplier or employee, so opening balances come in as documents. */
+    partyKept: account.isReceivable || account.isPayable || advances.includes(account.code),
   }));
 }
 

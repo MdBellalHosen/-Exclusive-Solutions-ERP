@@ -42,7 +42,8 @@ export async function salesBook(db: Db, companyId: string, from: string, to: str
   const posted = { companyId, status: "POSTED" as const, date: between(from, to) };
   const [invoices, creditNotes] = await Promise.all([
     db.invoice.findMany({
-      where: posted,
+      // Unpaid invoices brought over at go-live had their VAT in the old books.
+      where: { ...posted, isOpening: false },
       orderBy: [{ date: "asc" }, { number: "asc" }],
       include: {
         customer: { select: { name: true, bin: true } },
@@ -126,7 +127,7 @@ export async function purchaseBook(db: Db, companyId: string, from: string, to: 
   const posted = { companyId, status: "POSTED" as const, date: between(from, to) };
   const [bills, debitNotes] = await Promise.all([
     db.bill.findMany({
-      where: posted,
+      where: { ...posted, isOpening: false },
       orderBy: [{ date: "asc" }, { number: "asc" }],
       include: {
         supplier: { select: { name: true, bin: true, isForeign: true } },
@@ -227,10 +228,10 @@ export async function vatReturn(db: Db, companyId: string, month: string) {
   const posted = { companyId, status: "POSTED" as const, date: between(from, to) };
   const inPeriod = { companyId, voucher: { status: "POSTED" as const, date: between(from, to) } };
   const [invoices, creditNotes, bills, debitNotes, supplierVds, customerVds] = await Promise.all([
-    db.invoice.findMany({ where: posted, select: { lines: { select: { lineTotal: true, vatAmount: true, vatRate: { select: { code: true, rate: true } } } } } }),
+    db.invoice.findMany({ where: { ...posted, isOpening: false }, select: { lines: { select: { lineTotal: true, vatAmount: true, vatRate: { select: { code: true, rate: true } } } } } }),
     db.creditNote.aggregate({ where: posted, _sum: { vatTotal: true }, _count: true }),
     db.bill.findMany({
-      where: posted,
+      where: { ...posted, isOpening: false },
       select: {
         currency: true,
         subtotal: true,

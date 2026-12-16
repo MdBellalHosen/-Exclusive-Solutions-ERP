@@ -115,6 +115,7 @@ export const DEFAULT_CHART_OF_ACCOUNTS: RootAccountGroup[] = [
       { code: "3100", name: "Share capital" },
       { code: "3200", name: "Retained earnings" },
       { code: "3300", name: "Directors' current account" },
+      { code: "3900", name: "Opening balances clearing" },
     ],
   },
   {
