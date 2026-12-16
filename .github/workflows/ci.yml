@@ -219,6 +219,9 @@ jobs:
           grep -q 'No invoices or credit notes posted' page.html
           curl -s -b assistant.txt -o page.csv -w "   /tax/export: %{http_code}\n" "http://localhost:3000/tax/export?book=purchases"
           grep -q 'Input VAT claimed' page.csv
+          curl -s -b assistant.txt -o page.html -w "   /: %{http_code}\n" http://localhost:3000/
+          grep -q 'Receivables due' page.html
+          grep -q 'No running project has income or costs yet' page.html
           curl -s -b assistant.txt -o page.html -w "   /reports: %{http_code}\n" http://localhost:3000/reports
           grep -q 'Cash flow statement' page.html
           for r in trial-balance profit-and-loss balance-sheet cash-flow general-ledger day-book expenses; do

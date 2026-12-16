@@ -19,7 +19,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Invoices, receipts, milestones | 4–5 | Done |
 | Bills, payments, VDS, imports | 6–7 | Done |
 | Banks, cheques, expenses | 8 | Done |
-| Projects, tax books, reports | 9–10 | In progress: project budgets and profit, tax books and reports done; dashboard next |
+| Projects, tax books, reports | 9–10 | Done |
 | Testing, opening balances | 11–12 | Not started |
 | Go-live and parallel run | 13–16 | Not started |
 
@@ -95,6 +95,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Expenses | Everyone submits their own; project managers approve for their projects, then Accountants; Admins above ৳50,000 | Quick entry on a phone with a receipt photo; approval posts the expense to the project and settles the employee's advance, or pays it from cash, bank or bKash |
 | Employees | Assistants and up add staff and give or take back petty cash and advances; Auditors read | Who holds how much of the company's money (1230 Staff advances), who is owed for spending their own, and each person's advance account |
 | VAT & tax | Everyone who works with the books | Mushak 9.1 figures for each month (supplies, purchases, adjustments and net payable VAT); sales book (Mushak 6.2) and purchase book (Mushak 6.1) from posted documents; VDS and income tax registers with what is left to deposit and claim; download for Excel or print to PDF |
+| Dashboard | Everyone; figures for those who work with the books | Cash, bank and wallet balances today; receivables and payables due in the next 7 days and overdue; this month's income against expenses; the five running projects with the lowest margin. Project managers see their own projects and expense claims |
 | Reports | Everyone who works with the books | Profit and loss (by project, against the period before), balance sheet, cash flow statement, trial balance, general ledger, day book and expenses by category; filters by date, project and party; download for Excel or print to PDF |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |
