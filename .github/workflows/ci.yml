@@ -270,6 +270,66 @@ jobs:
           grep -q 'Invoice no' page.csv
           echo "Login smoke test passed."
 
+      # Fills a separate database with the demo data and checks the books balance, then opens every
+      # page with that data, as an accounts assistant, an auditor and a project manager. Catches
+      # pages that only break once there is data in them.
+      - name: Demo data smoke test
+        env:
+          DATABASE_URL: postgresql://erp:erp@localhost:5432/erp_demo?schema=public
+          BETTER_AUTH_URL: http://localhost:3001
+        run: |
+          PGPASSWORD=erp createdb -h localhost -U erp erp_demo
+          npx prisma migrate deploy
+          npx prisma db seed
+          npm run seed:demo -- --confirm --password "demo-password-0123"
+          npx tsx scripts/check-books.ts
+          PORT=3001 HOSTNAME=0.0.0.0 node .next/standalone/server.js > demo-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3001/api/health > /dev/null && break; sleep 1; done
+          for who in assistant auditor pm; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -c "$who.txt" -H 'Content-Type: application/json' -H 'Origin: http://localhost:3001' \
+              -d "{\"email\":\"$who@demo.test\",\"password\":\"demo-password-0123\"}" http://localhost:3001/api/auth/sign-in/email)
+            echo "   $who signs in: $code"; test "$code" = 200
+          done
+          q() { psql "postgresql://erp:erp@localhost:5432/erp_demo" -Atc "$1"; }
+          failed=0
+          check() {
+            for who in assistant auditor pm; do
+              code=$(curl -s -o page.html -w '%{http_code}' -b "$who.txt" "http://localhost:3001$1")
+              if [ "$code" = 200 ]; then echo "   $1: 200 ($who)"; return 0; fi
+              if [ "$code" != 307 ]; then echo "::error::$1 gave $code to $who"; failed=1; return 0; fi
+            done
+            echo "::error::$1 did not open for anyone"; failed=1
+          }
+          # Recording receipts is for Accountants and Admins, who need two-step sign-in, so /receipts/new is left out.
+          for page in / /vouchers /vouchers/new /vouchers/recurring /invoices /invoices/new /invoices/recurring /receipts \
+            /credit-notes /credit-notes/new /customers /suppliers /bills /bills/new /payments /payments/new /debit-notes /debit-notes/new \
+            /receivables /payables /projects /expenses /expenses/new /employees /banking /cheques /cheques/new /tax "/tax?book=sales" \
+            "/tax?book=purchases" "/tax?book=vds" "/tax?book=income-tax" /reports /reports/trial-balance /reports/profit-and-loss \
+            "/reports/profit-and-loss?compare=1" /reports/balance-sheet /reports/cash-flow /reports/day-book /reports/expenses \
+            /go-live /go-live/compare /settings/accounts /settings/periods /settings/tax-rates /settings/audit /settings/books-health; do
+            check "$page"
+          done
+          for id in $(q "select id from vouchers order by random() limit 8"); do check "/vouchers/$id"; done
+          for id in $(q "select id from invoices order by random() limit 6"); do check "/invoices/$id"; done
+          for id in $(q "select id from bills order by random() limit 6"); do check "/bills/$id"; done
+          for id in $(q "select id from parties where is_customer limit 4"); do check "/customers/$id"; check "/customers/$id/statement"; done
+          for id in $(q "select id from parties where is_supplier limit 4"); do check "/suppliers/$id"; check "/suppliers/$id/statement"; done
+          for id in $(q "select id from parties where is_employee"); do check "/employees/$id"; done
+          for id in $(q "select id from projects"); do check "/projects/$id"; done
+          for id in $(q "select id from credit_notes"); do check "/credit-notes/$id"; done
+          for id in $(q "select id from debit_notes"); do check "/debit-notes/$id"; done
+          for id in $(q "select id from vds_certificates"); do check "/payments/vds/$id"; done
+          for id in $(q "select id from expense_claims"); do check "/expenses/$id"; done
+          for id in $(q "select id from accounts where is_bank or is_cash or is_mobile_wallet"); do check "/banking/$id"; done
+          for id in $(q "select id from accounts where code in ('1130', '2100', '4100', '5100')"); do check "/reports/general-ledger?account=$id"; done
+          curl -s -b assistant.txt http://localhost:3001/ | grep -q 'Needs attention'
+          curl -s -b assistant.txt http://localhost:3001/invoices | grep -q 'Sonargaon Agro Foods'
+          test "$failed" = 0
+          echo "Every page opened with the demo data."
+
       - name: Server log
         if: failure()
-        run: cat server.log || true
+        run: |
+          cat server.log || true
+          echo "--- demo server ---"
+          cat demo-server.log || true

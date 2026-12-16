@@ -62,6 +62,18 @@ npm run create-user -- --email you@example.com --name "Your Name" --role ADMIN
 
 `create-user` prints a temporary password once. Keep it safe.
 
+### A demo copy (optional)
+
+To show the ERP without touching the real books, use a second Neon branch (for example `demo`) and a second Vercel project or preview pointing at it. On that branch only:
+
+```bash
+export DATABASE_URL="postgresql://...the demo branch string..."
+npm run db:seed
+npm run seed:demo -- --confirm
+```
+
+It prints the demo users and their password. Never run it on the real database: demo entries cannot be deleted.
+
 ## 4. Sign in
 
 Open the live link, sign in with that email and password, and turn on two-factor authentication when asked. Then put the link in the **Live demo** line at the top of the README.

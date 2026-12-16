@@ -73,6 +73,31 @@ npm run dev
 
 Open <http://localhost:3000> and sign in with the email and the temporary password that `create-user` printed. Admins and Accountants are asked to turn on two-factor authentication (an authenticator app such as Google Authenticator) before they can use the ERP. The health check is at <http://localhost:3000/api/health>.
 
+### Demo data
+
+To try the ERP out or show it, fill an empty database with about six months of a solar EPC company's books:
+
+```bash
+npm run db:seed
+npm run seed:demo -- --confirm
+```
+
+- **What goes in:**
+  - opening balances and unpaid invoices and bills at go-live;
+  - eight customers, nine suppliers (one foreign) and five projects with milestones and budgets;
+  - invoices and receipts, with VAT and income tax deducted, cheques (one bounced) and an advance;
+  - an import with its customs and C&F bills;
+  - local bills and payments (with VDS), a credit note and a debit note;
+  - staff advances and expense claims;
+  - salaries, rent, loan instalments and depreciation;
+  - recurring rent and an O&M contract;
+  - the first three months locked.
+- **Left waiting on purpose:** a voucher to approve, drafts, claims, unpaid bills and a pending cheque, so the dashboard has something to show.
+- **How it is entered:** through the same rules as the screens, so the books balance.
+- **Demo users:** one per role (`admin@demo.test`, `accountant@demo.test`, `assistant@demo.test`, `pm@demo.test`, `engineer@demo.test`, `auditor@demo.test`), all with the password it prints at the end, or the one you give with `--password`.
+
+Use a database kept for demos (on Neon, a separate branch): ledger entries cannot be deleted, so demo data cannot be taken out again. The script refuses to run on books that already have vouchers or parties.
+
 ## Using the accounts module
 
 | Screen | Who | What it does |
@@ -139,6 +164,7 @@ Keeping it safe once live: see [docs/OPERATIONS.md](docs/OPERATIONS.md) for the 
 | `npm run db:seed` | Load the default data |
 | `npm run db:studio` | Open Prisma Studio to browse the data |
 | `npm run create-user` | Create a user or reset a password, with a role |
+| `npm run seed:demo -- --confirm` | Fill empty books with six months of demo data and demo users (demo databases only) |
 
 ## Project structure
 
