@@ -15,10 +15,10 @@ This guide puts a **test and demo** copy of the ERP online for free, with a link
 
 1. Sign in at [console.neon.tech](https://console.neon.tech) and choose **New project**.
 2. Name it `exclusive-erp` and choose the region **AWS Asia Pacific (Singapore)**, closest to Dhaka.
-3. On the project dashboard, click **Connect**, make sure **Connection pooling** is on, and copy the connection string. It looks like:
+3. On the project dashboard, click **Connect**, turn **Connection pooling** off (the build runs database migrations, which need a direct connection) and click **Copy snippet**. It looks like:
 
    ```text
-   postgresql://USER:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://USER:PASSWORD@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
    ```
 
    This is your `DATABASE_URL`. Treat it like a password: never commit it or post it in an issue.
@@ -27,12 +27,14 @@ This guide puts a **test and demo** copy of the ERP online for free, with a link
 
 1. In Vercel, choose **Add New → Project** and import `-Exclusive-Solutions-ERP` from GitHub.
 2. Keep the detected framework (Next.js) and the default build settings. `vercel.json` already sets the build command, which applies database migrations before each production build.
-3. Under **Environment Variables**, add both of these for all environments:
+3. Under **Environment Variables**, add these. Paste each one in its **Value** box, not the **Key** box:
 
    | Name | Value |
    | --- | --- |
    | `DATABASE_URL` | The Neon connection string from step 1 |
    | `BETTER_AUTH_SECRET` | A long random secret. Make one on any computer with Node.js: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
+   | `CRON_SECRET` | Another long random secret, made the same way. The nightly books check and recurring drafts use it. |
+   | `CHECKPOINT_DISABLE` | `1`. Turns off Prisma's update check, which can stall the build. |
 
 4. Click **Deploy**. The first production build creates the database tables. When it finishes, Vercel shows the live link, for example `https://exclusive-solutions-erp.vercel.app`.
 
@@ -89,6 +91,8 @@ Open the live link, sign in with that email and password, and turn on two-factor
 | Symptom | Fix |
 | --- | --- |
 | Build fails at `prisma migrate deploy` | Check `DATABASE_URL` in Vercel's environment variables, then redeploy. |
+| Build sits at "Prisma schema loaded from prisma/schema.prisma" for minutes | Add the environment variable `CHECKPOINT_DISABLE` = `1` (it turns off Prisma's update check), then redeploy. The live project has it. |
+| Migrations fail or hang over the pooled connection | Use Neon's direct connection string (Connect → turn **Connection pooling** off) for `DATABASE_URL`. |
 | The site shows an error right after sign-in | Check that `BETTER_AUTH_SECRET` is set for the environment you opened, then redeploy. |
 | "Invalid email or password" for a new user | Run `create-user` again with the same email; it resets the password. |
 | Neon database is slow on the first request | Free Neon databases sleep when idle and take a moment to wake. |
