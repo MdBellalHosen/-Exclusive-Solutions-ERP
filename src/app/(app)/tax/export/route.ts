@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { toBusinessDate } from "@/lib/fiscal-year";
 import { canViewVouchers } from "@/lib/permissions";
 import { readFormat, spreadsheetResponse } from "@/lib/spreadsheet-download";
-import { getCurrentUser } from "@/lib/session";
+import { getRouteUser } from "@/lib/session";
 import { TAX_BOOKS, taxBookRows, type TaxBook } from "@/modules/tax/export";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,8 +18,8 @@ const SHEETS: Record<TaxBook, string> = {
 
 /** A tax book as an Excel workbook (format=xlsx) or CSV. */
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Sign in first.", { status: 401 });
+  const user = await getRouteUser();
+  if (!user) return new Response("Sign in first, with two-step sign-in if your role needs it.", { status: 401 });
   if (!canViewVouchers(user.roles)) return new Response("Not allowed.", { status: 403 });
   const params = new URL(request.url).searchParams;
   const book = params.get("book") ?? "";

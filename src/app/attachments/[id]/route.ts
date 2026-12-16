@@ -1,12 +1,12 @@
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { prisma } from "@/lib/db";
 import { can, canViewVouchers } from "@/lib/permissions";
-import { getCurrentUser } from "@/lib/session";
+import { getRouteUser } from "@/lib/session";
 
 /** Serves a stored receipt or document to someone allowed to see what it belongs to. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Sign in first.", { status: 401 });
+  const user = await getRouteUser();
+  if (!user) return new Response("Sign in first, with two-step sign-in if your role needs it.", { status: 401 });
   const { id } = await params;
   const file = await prisma.attachment.findFirst({ where: { id, companyId: DEFAULT_COMPANY_ID } });
   if (!file?.data) return new Response("Not found.", { status: 404 });

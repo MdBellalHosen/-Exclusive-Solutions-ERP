@@ -5,7 +5,7 @@ import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { toBusinessDate } from "@/lib/fiscal-year";
-import { formatTaka } from "@/lib/money";
+import { formatTaka, fromPaisa, toPaisa } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { chequesDue, listCheques } from "@/modules/banking/cheques";
@@ -49,7 +49,7 @@ export default async function ChequesPage({ searchParams }: { searchParams: Prom
             status: view === "pending" ? "PENDING" : view === "cleared" ? "CLEARED" : view === "bounced" ? "BOUNCED" : "CANCELLED",
           })
         ).map((c) => ({ ...c, date: fromDbDate(c.chequeDate), state: null }));
-  const total = rows.reduce((sum, c) => sum + Number(c.amount.toString()), 0);
+  const total = fromPaisa(rows.reduce((sum, c) => sum + toPaisa(c.amount.toString()), 0n));
   const href = (v: string, d?: string) => `/cheques?view=${v}${d ? `&direction=${d}` : ""}`;
 
   return (
@@ -153,7 +153,7 @@ export default async function ChequesPage({ searchParams }: { searchParams: Prom
                 <td className="px-3 py-2" colSpan={5}>
                   {rows.length} cheque{rows.length === 1 ? "" : "s"}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatTaka(total.toFixed(2), { symbol: false })}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatTaka(total, { symbol: false })}</td>
                 <td />
               </tr>
             </tfoot>

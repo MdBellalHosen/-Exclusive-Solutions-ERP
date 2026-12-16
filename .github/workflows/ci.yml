@@ -127,6 +127,9 @@ jobs:
           echo "4. An Admin without 2FA is sent to the security page"
           curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' -b cookies.txt http://localhost:3000/
           curl -s -o /dev/null -w '%{redirect_url}' -b cookies.txt http://localhost:3000/ | grep -q '/settings/security?required=1'
+          echo "   ... and cannot download reports or tax books either"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt 'http://localhost:3000/reports/export?report=trial-balance')" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cookies.txt 'http://localhost:3000/tax/export?book=sales')" = 401
 
           echo "5. Public sign-up is closed"
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \

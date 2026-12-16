@@ -46,6 +46,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
  * Admins and Accountants without 2FA are sent to set it up first; only the
  * security page itself passes `allowMissingTwoFactor`.
  */
+/**
+ * The signed-in user for a route handler (downloads, attachments), or null. Like requireUser, an
+ * Admin or Accountant who has not set up two-step sign-in yet gets nothing until they do.
+ */
+export async function getRouteUser(): Promise<CurrentUser | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  if (requiresTwoFactor(user.roles) && !user.twoFactorEnabled) return null;
+  return user;
+}
+
 export async function requireUser(
   options: { allowMissingTwoFactor?: boolean } = {},
 ): Promise<CurrentUser> {

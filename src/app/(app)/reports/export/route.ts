@@ -3,7 +3,7 @@ import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { prisma } from "@/lib/db";
 import { canViewVouchers } from "@/lib/permissions";
 import { readFormat, spreadsheetResponse } from "@/lib/spreadsheet-download";
-import { getCurrentUser } from "@/lib/session";
+import { getRouteUser } from "@/lib/session";
 import { isLedgerError } from "@/modules/ledger/errors";
 import { REPORTS, reportRows, type ReportName } from "@/modules/reports/export";
 import { readParams } from "../params";
@@ -22,8 +22,8 @@ const SHEETS: Record<ReportName, string> = {
 
 /** A report as an Excel workbook (format=xlsx) or CSV. */
 export async function GET(request: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Sign in first.", { status: 401 });
+  const user = await getRouteUser();
+  if (!user) return new Response("Sign in first, with two-step sign-in if your role needs it.", { status: 401 });
   if (!canViewVouchers(user.roles)) return new Response("Not allowed.", { status: 403 });
   const search = Object.fromEntries(new URL(request.url).searchParams);
   const report = search.report ?? "";
