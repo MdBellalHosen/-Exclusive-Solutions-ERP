@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Audit trail" };
 
 const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "SUBMIT", "APPROVE", "POST", "REVERSE", "CANCEL", "LOCK", "UNLOCK"];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const field = "mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const when = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const json = (value: unknown) => (value === null || value === undefined ? null : JSON.stringify(value, null, 2));
 
@@ -90,7 +90,7 @@ export default async function AuditPage({
           <input type="date" name="to" defaultValue={filters.to ?? ""} className={field} />
         </label>
         {filters.entityId && <input type="hidden" name="id" value={filters.entityId} />}
-        <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
           Show
         </button>
       </form>
@@ -104,9 +104,9 @@ export default async function AuditPage({
         )}
       </p>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-3 py-2">When</th>
               <th className="px-3 py-2">Who</th>

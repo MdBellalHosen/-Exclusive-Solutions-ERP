@@ -1,12 +1,134 @@
 @import "tailwindcss";
 
+/*
+ * Exclusive Solutions colours, taken from the logo:
+ *   navy  #003275  the wordmark, used for actions, links and headings
+ *   ring  #002254  the outer ring, for the deepest text
+ *   panel #0053ae  the solar panel, for focus and information
+ *   leaf  #2b9701  the leaf, for money in, posted and done
+ *   sun   #feab02 / #fd8102  the sun and its rays, for what needs attention
+ * The page is white; greys are cool so they sit with the navy.
+ */
 @theme {
-  /* Placeholder brand colours: replace with the Exclusive Solutions logo colours. */
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
+  --color-brand-50: #eef3fa;
+  --color-brand-100: #dce6f4;
+  --color-brand-200: #b7cbe8;
+  --color-brand-300: #87a6d4;
+  --color-brand-400: #4f7bbe;
+  --color-brand-500: #0053ae;
+  --color-brand-600: #003275;
+  --color-brand-700: #002a63;
+  --color-brand-800: #002254;
+  --color-brand-900: #001838;
 
-  /* Latin text uses Inter; Bangla text falls back to Noto Sans Bengali. */
-  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  /* Tailwind's green and amber are replaced by the logo's leaf and sun, so every
+     "posted", "paid" and "needs attention" state follows the logo. */
+  --color-green-50: #f1f9ea;
+  --color-green-100: #ddf0cd;
+  --color-green-200: #bde29d;
+  --color-green-300: #92cf5f;
+  --color-green-400: #5fb424;
+  --color-green-500: #3aa00c;
+  --color-green-600: #2b9701;
+  --color-green-700: #237a01;
+  --color-green-800: #1c6101;
+  --color-green-900: #154a01;
+
+  --color-amber-50: #fff8e8;
+  --color-amber-100: #ffefc7;
+  --color-amber-200: #ffdd8a;
+  --color-amber-300: #fec84a;
+  --color-amber-400: #feab02;
+  --color-amber-500: #fd8102;
+  --color-amber-600: #d96a00;
+  --color-amber-700: #a85200;
+  --color-amber-800: #823f00;
+  --color-amber-900: #5e2e00;
+
+  /* IBM Plex Sans for the work (clear figures for amounts); Montserrat, close to the
+     logo's wordmark, for page titles. Bangla falls back to Noto Sans Bengali. */
+  --font-sans: var(--font-plex), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-montserrat), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    color: var(--color-brand-800);
+  }
+
+  h2 {
+    color: var(--color-brand-800);
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-500) 18%, transparent);
+    outline: none;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand-600);
+  }
+
+  /* Table headings: navy on a pale navy band, in sentence case. */
+  thead {
+    background-color: var(--color-brand-50);
+    color: var(--color-brand-800);
+  }
+
+  thead th {
+    font-weight: 600;
+  }
+
+  tbody tr {
+    transition: background-color 100ms ease;
+  }
+
+  tbody tr:hover {
+    background-color: #f7f9fc;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  @media print {
+    thead {
+      background-color: transparent;
+    }
+    tbody tr:hover {
+      background-color: transparent;
+    }
+  }
 }

@@ -44,7 +44,7 @@ export default async function NewDebitNotePage({ searchParams }: { searchParams:
         </p>
       </header>
       {bill.status !== "POSTED" || bill.currency !== "BDT" ? (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Debit notes are for posted Taka bills. A draft bill can simply be edited; correct a foreign bill with a journal.
         </p>
       ) : (

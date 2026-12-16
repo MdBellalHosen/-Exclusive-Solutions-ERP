@@ -50,7 +50,7 @@ export default async function ProjectsPage({
           </p>
         </div>
         {can(user.roles, "documents.draft") && (
-          <Link href="/projects/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+          <Link href="/projects/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
             New project
           </Link>
         )}
@@ -83,9 +83,9 @@ export default async function ProjectsPage({
             No running projects.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[900px] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className="px-4 py-2">Project</th>
                   <th className="px-4 py-2 text-right">Contract ৳</th>
@@ -130,10 +130,10 @@ export default async function ProjectsPage({
           defaultValue={q}
           placeholder="Search by code, name or district"
           aria-label="Search projects"
-          className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
         <input type="hidden" name="view" value="all" />
-        <button type="submit" className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm">
+        <button type="submit" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">
           Search
         </button>
       </form>
@@ -144,9 +144,9 @@ export default async function ProjectsPage({
           {q ? "No projects match that search." : "No projects yet."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Project</th>
                 <th className="px-4 py-2">Customer</th>

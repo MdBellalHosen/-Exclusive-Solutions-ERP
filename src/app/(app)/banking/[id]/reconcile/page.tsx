@@ -57,7 +57,7 @@ export default async function ReconcilePage({
           <form method="get" className="flex items-end gap-2">
             <label className="text-sm font-medium text-slate-700">
               Statement date
-              <input type="date" name="date" defaultValue={statementDate} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="date" defaultValue={statementDate} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
             <label className="text-sm font-medium text-slate-700">
               Closing balance on statement (৳)
@@ -65,10 +65,10 @@ export default async function ReconcilePage({
                 name="balance"
                 inputMode="decimal"
                 defaultValue={view.statementBalance ?? ""}
-                className="mt-1 block w-40 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm"
+                className="mt-1 block w-40 rounded-lg border border-slate-300 px-2 py-1.5 text-right text-sm"
               />
             </label>
-            <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               Show
             </button>
           </form>
@@ -86,7 +86,7 @@ export default async function ReconcilePage({
 
       {canWork && <ImportStatementForm accountId={id} />}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="mb-3 text-lg font-semibold">Reconciliation statement</h2>
         <dl className="grid max-w-xl grid-cols-[1fr_auto] gap-y-1 text-sm tabular-nums">
           <dt>Balance per bank statement{view.statementBalanceFromFile ? " (from the imported file)" : ""}</dt>
@@ -117,9 +117,9 @@ export default async function ReconcilePage({
         {view.unmatched.length === 0 ? (
           <p className="text-sm text-slate-600">Every bank line up to this date is matched.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[860px] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2">Bank says</th>
@@ -165,7 +165,7 @@ export default async function ReconcilePage({
             {group.title} ({group.rows.length})
           </h2>
           {group.rows.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
               <table className="w-full min-w-[720px] text-sm">
                 <tbody className="divide-y divide-slate-100">
                   {group.rows.map((entry) => (
@@ -202,7 +202,7 @@ export default async function ReconcilePage({
       <section className="space-y-2 print:hidden">
         <h2 className="text-lg font-semibold">Matched ({view.matched.length})</h2>
         {view.matched.length > 0 && (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[720px] text-sm">
               <tbody className="divide-y divide-slate-100">
                 {view.matched.map((line) => (

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { recordChequeAction } from "../actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const label = "text-sm font-medium text-slate-700";
 
 export function NewChequeForm({
@@ -17,7 +17,7 @@ export function NewChequeForm({
 }) {
   const [state, formAction, pending] = useActionState(recordChequeAction, undefined);
   return (
-    <form action={formAction} className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <form action={formAction} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className={label}>
           Cheque
@@ -69,8 +69,8 @@ export function NewChequeForm({
           <input name="notes" className={field} />
         </label>
       </div>
-      {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
-      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
+      {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
+      <button type="submit" disabled={pending} className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
         Save cheque
       </button>
     </form>

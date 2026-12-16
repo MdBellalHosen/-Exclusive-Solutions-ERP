@@ -62,7 +62,7 @@ export default async function ChartOfAccountsPage() {
         {isAdmin && (
           <Link
             href="/settings/opening-balances"
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Opening balances
           </Link>
@@ -71,9 +71,9 @@ export default async function ChartOfAccountsPage() {
 
       {isAdmin && <AddAccountForm groups={groups} />}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-4 py-2">Account</th>
               <th className="px-4 py-2">Type</th>

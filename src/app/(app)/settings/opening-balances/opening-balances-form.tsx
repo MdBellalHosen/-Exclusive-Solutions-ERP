@@ -17,7 +17,7 @@ function paisa(value: string | undefined): bigint {
 }
 
 const cell =
-  "block w-full rounded-md border border-slate-300 px-2 py-1 text-right text-sm tabular-nums focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "block w-full rounded-lg border border-slate-300 px-2 py-1 text-right text-sm tabular-nums";
 
 /**
  * The account journal. `clearing` is what the opening invoices, bills and advances have put on
@@ -78,13 +78,13 @@ export function OpeningBalancesForm({
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+          className="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
         />
       </label>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-4 py-2">Account</th>
               <th className="w-40 px-4 py-2 text-right">Debit (৳)</th>
@@ -97,7 +97,7 @@ export function OpeningBalancesForm({
             return (
               <tbody key={type} className="divide-y divide-slate-100">
                 <tr className="bg-slate-50">
-                  <th colSpan={3} className="px-4 py-1.5 text-left text-xs font-semibold uppercase text-slate-500">
+                  <th colSpan={3} className="px-4 py-1.5 text-left text-xs font-semibold text-slate-500">
                     {ACCOUNT_TYPE_LABELS[type]}
                   </th>
                 </tr>
@@ -148,7 +148,7 @@ export function OpeningBalancesForm({
       </p>
 
       {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
@@ -161,7 +161,7 @@ export function OpeningBalancesForm({
             e.preventDefault();
           }
         }}
-        className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Posting…" : "Post opening balances"}
       </button>

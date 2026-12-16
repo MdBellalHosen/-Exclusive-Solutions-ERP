@@ -19,7 +19,7 @@ export function PeriodControls({ periodId, label, locked }: { periodId: string; 
               required
               placeholder="Why unlock?"
               aria-label={`Reason to unlock ${label}`}
-              className="w-48 rounded-md border border-slate-300 px-2 py-1 text-sm"
+              className="w-48 rounded-lg border border-slate-300 px-2 py-1 text-sm"
             />
             <button type="submit" disabled={pending} className="text-sm font-medium text-brand-700">
               Unlock
@@ -69,7 +69,7 @@ export function AddFiscalYearButton({ date, label }: { date: string; label: stri
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
       >
         Add fiscal year {label}
       </button>

@@ -14,7 +14,7 @@ type Line = VoucherFormLine & { key: number };
 const TYPES = ["PAYMENT", "RECEIPT", "JOURNAL", "CONTRA"] as const;
 
 const field =
-  "block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 
 function emptyLine(key: number): Line {
   return { key, accountId: "", debit: "", credit: "", partyId: "", projectId: "", narration: "" };
@@ -100,7 +100,7 @@ export function VoucherForm({
       <input type="hidden" name="payload" value={payload} />
       {voucherId && <input type="hidden" name="voucherId" value={voucherId} />}
 
-      <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm font-medium text-slate-700">
           Type
           <select value={type} onChange={(e) => setType(e.target.value)} className={`mt-1 ${field}`}>
@@ -131,9 +131,9 @@ export function VoucherForm({
         <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">{VOUCHER_TYPE_HELP[type]}</p>
       </section>
 
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[900px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-3 py-2">Account</th>
               {parties.length > 0 && <th className="px-3 py-2">Party</th>}
@@ -272,7 +272,7 @@ export function VoucherForm({
       </p>
 
       {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
@@ -283,7 +283,7 @@ export function VoucherForm({
           name="intent"
           value="draft"
           disabled={pending}
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
         >
           Save draft
         </button>
@@ -292,7 +292,7 @@ export function VoucherForm({
           name="intent"
           value="submit"
           disabled={pending || difference !== 0n || totalDebit === 0n}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+          className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save and submit for posting"}
         </button>

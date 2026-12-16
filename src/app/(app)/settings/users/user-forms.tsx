@@ -5,24 +5,24 @@ import { ROLE_LABELS, ROLES } from "@/lib/permissions";
 import { addUserAction, userAction, type UserActionState } from "./actions";
 
 const input =
-  "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 
 function Feedback({ state }: { state: UserActionState }) {
   if (!state) return null;
   return (
     <>
       {state.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.error}
         </p>
       )}
       {state.message && (
-        <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
           {state.message}
         </p>
       )}
       {state.temporaryPassword && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <p>
             Temporary password for {state.forName}:{" "}
             <code className="select-all rounded bg-white px-1.5 py-0.5 font-mono">{state.temporaryPassword}</code>
@@ -40,7 +40,7 @@ function Feedback({ state }: { state: UserActionState }) {
 export function AddUserForm() {
   const [state, formAction, pending] = useActionState(addUserAction, undefined);
   return (
-    <form action={formAction} className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <form action={formAction} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
       <h2 className="text-base font-semibold">Add a person</h2>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="text-sm font-medium text-slate-700">
@@ -66,7 +66,7 @@ export function AddUserForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Adding…" : "Add person"}
       </button>

@@ -47,7 +47,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             Recurring invoices
           </Link>
           {can(user.roles, "documents.draft") && (
-            <Link href="/invoices/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+            <Link href="/invoices/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
               New invoice
             </Link>
           )}
@@ -76,9 +76,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
           No invoices here yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Number</th>
                 <th className="px-4 py-2">Date</th>
@@ -101,7 +101,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   <td className="px-4 py-2 text-right tabular-nums">{formatTaka(invoice.total.toString())}</td>
                   <td className="px-4 py-2 tabular-nums">{invoice.dueDate ? formatDate(fromDbDate(invoice.dueDate)) : ""}</td>
                   <td className="px-4 py-2">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[invoice.status]}`}>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-current/20 ${STATUS_STYLE[invoice.status]}`}>
                       {invoice.status === "POSTED" ? "Posted" : invoice.status === "DRAFT" ? "Draft" : "Cancelled"}
                     </span>
                   </td>

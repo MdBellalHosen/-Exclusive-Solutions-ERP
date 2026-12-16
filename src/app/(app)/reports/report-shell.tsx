@@ -42,7 +42,7 @@ export async function ReportShell({
       ? prisma.account.findMany({ where: { companyId: DEFAULT_COMPANY_ID, isGroup: false }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true } })
       : [],
   ]);
-  const input = "mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+  const input = "mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
   const label = "text-sm font-medium text-slate-700";
   const text = (key: string) => (typeof values[key] === "string" ? (values[key] as string) : "");
 
@@ -61,7 +61,7 @@ export async function ReportShell({
             <>
               <a
                 href={`/reports/export?${exportQuery}&format=xlsx`}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Download Excel
               </a>
@@ -156,7 +156,7 @@ export async function ReportShell({
             <input type="checkbox" name="compare" value="1" defaultChecked={values.compare === true} /> Compare with the period before
           </label>
         )}
-        <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
           Show
         </button>
       </form>

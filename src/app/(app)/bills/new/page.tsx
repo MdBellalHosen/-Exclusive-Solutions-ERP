@@ -27,7 +27,7 @@ export default async function NewBillPage({ searchParams }: { searchParams: Prom
         </p>
       </header>
       {options.suppliers.length === 0 ? (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Add a supplier first.{" "}
           <Link href="/suppliers/new" className="underline">
             New supplier

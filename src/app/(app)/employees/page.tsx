@@ -41,12 +41,12 @@ export default async function EmployeesPage() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Held by staff</p>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-xs text-slate-500">Held by staff</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(held)}</p>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Owed to staff</p>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-xs text-slate-500">Owed to staff</p>
           <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(owed.replace("-", ""))}</p>
         </div>
       </div>
@@ -54,9 +54,9 @@ export default async function EmployeesPage() {
       {employees.length === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">No employees yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-slate-200 text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Phone</th>

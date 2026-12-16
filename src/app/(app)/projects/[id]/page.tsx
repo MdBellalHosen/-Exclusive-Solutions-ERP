@@ -101,7 +101,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-500">{card.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{card.value}</p>
             <p className="mt-1 text-xs text-slate-500">{card.note}</p>

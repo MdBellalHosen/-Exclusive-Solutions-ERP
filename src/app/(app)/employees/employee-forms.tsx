@@ -3,15 +3,15 @@
 import { useActionState } from "react";
 import { createEmployeeAction, moveAdvanceAction, updateEmployeeAction } from "./actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const label = "text-sm font-medium text-slate-700";
-const button = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
+const button = "rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
 
 type Option = { id: string; label: string };
 
 function Feedback({ state }: { state: { error?: string; message?: string } | undefined }) {
-  if (state?.error) return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
-  if (state?.message) return <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>;
+  if (state?.error) return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
+  if (state?.message) return <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>;
   return null;
 }
 
@@ -34,7 +34,7 @@ function LoginSelect({ logins, defaultValue }: { logins: Option[]; defaultValue?
 export function AddEmployeeForm({ logins }: { logins: Option[] }) {
   const [state, formAction, pending] = useActionState(createEmployeeAction, undefined);
   return (
-    <form action={formAction} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={formAction} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Add an employee</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={label}>
@@ -64,7 +64,7 @@ export function EditEmployeeForm({
 }) {
   const [state, formAction, pending] = useActionState(updateEmployeeAction, undefined);
   return (
-    <form action={formAction} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={formAction} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Details</h2>
       <input type="hidden" name="id" value={employee.id} />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -92,7 +92,7 @@ export function EditEmployeeForm({
 export function AdvanceForm({ employeeId, today, accounts }: { employeeId: string; today: string; accounts: Option[] }) {
   const [state, formAction, pending] = useActionState(moveAdvanceAction, undefined);
   return (
-    <form action={formAction} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={formAction} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Petty cash and advances</h2>
       <input type="hidden" name="employeeId" value={employeeId} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -26,7 +26,7 @@ export default async function PaymentsPage() {
           </p>
         </div>
         {can(user.roles, "documents.draft") && (
-          <Link href="/payments/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+          <Link href="/payments/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
             Pay a supplier
           </Link>
         )}
@@ -37,9 +37,9 @@ export default async function PaymentsPage() {
           No supplier payments yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Voucher</th>
                 <th className="px-4 py-2">Date</th>

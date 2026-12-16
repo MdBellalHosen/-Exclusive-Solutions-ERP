@@ -55,10 +55,10 @@ export default async function ReportsPage() {
       </header>
       {GROUPS.map((group) => (
         <section key={group.title} className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{group.title}</h2>
+          <h2 className="text-sm font-semibold text-slate-500">{group.title}</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.reports.map((report) => (
-              <Link key={report.href} href={report.href} className="rounded-lg border border-slate-200 bg-white p-4 hover:border-brand-300 hover:bg-brand-50/40">
+              <Link key={report.href} href={report.href} className="rounded-xl border border-slate-200 bg-white p-4 hover:border-brand-300 hover:bg-brand-50/40">
                 <p className="font-medium text-slate-900">{report.name}</p>
                 <p className="mt-1 text-sm text-slate-600">{report.answers}</p>
               </Link>

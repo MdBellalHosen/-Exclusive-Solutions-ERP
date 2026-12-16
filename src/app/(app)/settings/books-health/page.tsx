@@ -29,7 +29,7 @@ export default async function BooksHealthPage() {
         </p>
       </section>
       {!result.healthy && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
           {result.problems.map((p, i) => (
             <li key={i} className="px-4 py-2">
               <span className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{KIND_LABELS[p.kind]}</span>

@@ -41,9 +41,9 @@ export default async function PayablesAgingPage({ searchParams }: { searchParams
           <form method="get" className="flex items-end gap-2">
             <label className="text-sm font-medium text-slate-700">
               As at
-              <input type="date" name="asOf" defaultValue={asOf} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="asOf" defaultValue={asOf} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
-            <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               Show
             </button>
           </form>
@@ -56,9 +56,9 @@ export default async function PayablesAgingPage({ searchParams }: { searchParams
           We owe no supplier anything on posted bills.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Supplier</th>
                 <th className="px-4 py-2 text-right">Bills</th>
@@ -123,9 +123,9 @@ export default async function PayablesAgingPage({ searchParams }: { searchParams
             No supplier holds an advance or LC margin.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className="px-4 py-2">Supplier</th>
                   <th className="px-4 py-2 text-right">Advances ৳</th>

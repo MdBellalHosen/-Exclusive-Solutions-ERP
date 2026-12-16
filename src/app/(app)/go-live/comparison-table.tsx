@@ -16,7 +16,7 @@ export function ComparisonTable({ result, kind }: { result: CheckResult; kind: s
   return (
     <div className="space-y-2">
       {result.problems.length > 0 && (
-        <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           <p className="font-medium">Rows that could not be read</p>
           <ul className="mt-1 list-disc pl-5">
             {result.problems.map((p) => (
@@ -27,9 +27,9 @@ export function ComparisonTable({ result, kind }: { result: CheckResult; kind: s
           </ul>
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-3 py-2">{what}</th>
               <th className="px-3 py-2 text-right">Old books ৳</th>

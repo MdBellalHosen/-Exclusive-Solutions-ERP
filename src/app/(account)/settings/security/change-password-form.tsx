@@ -5,7 +5,7 @@ import { authClient } from "@/lib/auth-client";
 
 const MIN_LENGTH = 10;
 const inputClass =
-  "mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
 
 export function ChangePasswordForm() {
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
       <h2 className="text-base font-semibold">Change your password</h2>
       <p className="text-sm text-slate-600">
         If an Admin gave you a temporary password, replace it here. Other devices will be signed out.
@@ -58,19 +58,19 @@ export function ChangePasswordForm() {
         </label>
         <div className="space-y-3 sm:col-span-3">
           {error && (
-            <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}
           {done && (
-            <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
+            <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
               Password changed.
             </p>
           )}
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {pending ? "Saving…" : "Change password"}
           </button>

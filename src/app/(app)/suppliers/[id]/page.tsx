@@ -53,7 +53,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           {canEdit && (
             <Link
               href={`/payments/new?supplier=${supplier.id}`}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Pay supplier
             </Link>
@@ -61,7 +61,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           {canEdit && supplier.active && (
             <Link
               href={`/bills/new?supplier=${supplier.id}`}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
               New bill
             </Link>
@@ -76,7 +76,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
           { label: "Advances paid", value: balances.advances, note: "To set off against bills" },
           { label: "LC margin", value: balances.lcMargin, note: "Held by the bank for this supplier's LCs" },
         ].map((card) => (
-          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-600">{card.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(card.value)}</p>
             <p className="text-xs text-slate-500">{card.note}</p>
@@ -85,7 +85,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
       </section>
 
       {bills.length > 0 && (
-        <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold">Recent bills</h2>
           <table className="w-full min-w-[560px] text-sm">
             <tbody className="divide-y divide-slate-100">

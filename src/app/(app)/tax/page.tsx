@@ -56,7 +56,7 @@ export default async function TaxPage({
           </p>
         </div>
         <div className="flex gap-2 print:hidden">
-          <a href={`${exportHref}&format=xlsx`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          <a href={`${exportHref}&format=xlsx`} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Download Excel
           </a>
           <a href={`${exportHref}&format=csv`} className="self-center text-sm text-slate-600 underline">
@@ -83,21 +83,21 @@ export default async function TaxPage({
         {book === "return" ? (
           <label className="text-sm font-medium text-slate-700">
             Tax period
-            <input type="month" name="month" defaultValue={month} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+            <input type="month" name="month" defaultValue={month} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
           </label>
         ) : (
           <>
             <label className="text-sm font-medium text-slate-700">
               From
-              <input type="date" name="from" defaultValue={from} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="from" defaultValue={from} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
             <label className="text-sm font-medium text-slate-700">
               To
-              <input type="date" name="to" defaultValue={to} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="to" defaultValue={to} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
           </>
         )}
-        <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+        <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
           Show
         </button>
       </form>
@@ -112,10 +112,10 @@ export default async function TaxPage({
 
 function NoteTable({ title, lines, sd = false, value = true }: { title: string; lines: ReturnLine[]; sd?: boolean; value?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full min-w-[640px] text-sm">
         <caption className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm font-semibold">{title}</caption>
-        <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+        <thead className="text-left text-xs">
           <tr>
             <th className={`${th} w-14`}>Note</th>
             <th className={th}>Item</th>
@@ -201,9 +201,9 @@ async function SalesView({ from, to }: { from: string; to: string }) {
   const { rows, totals } = await salesBook(prisma, DEFAULT_COMPANY_ID, from, to);
   if (rows.length === 0) return <Empty text="No invoices or credit notes posted in this period." />;
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full min-w-[1100px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+        <thead className="text-left text-xs">
           <tr>
             <th className={th}>Date</th>
             <th className={th}>Document</th>
@@ -264,9 +264,9 @@ async function PurchasesView({ from, to }: { from: string; to: string }) {
   if (rows.length === 0) return <Empty text="No bills or debit notes posted in this period." />;
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[1150px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className={th}>Date</th>
               <th className={th}>Document</th>
@@ -348,9 +348,9 @@ async function RegisterView({ kind, from, to }: { kind: "VDS" | "INCOME_TAX"; fr
       {rows.length === 0 ? (
         <Empty text="None in this period." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className={th}>Date</th>
                 <th className={th}>Voucher</th>
@@ -402,7 +402,7 @@ async function RegisterView({ kind, from, to }: { kind: "VDS" | "INCOME_TAX"; fr
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-500">{card.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(card.value)}</p>
             <p className="mt-1 text-xs text-slate-500">{card.note}</p>

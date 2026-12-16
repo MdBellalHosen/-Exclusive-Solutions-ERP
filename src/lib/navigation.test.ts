@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NAV_ITEMS, isActive, navItemsFor } from "./navigation.ts";
+import { NAV_ITEMS, isActive, navItemsFor, navSectionsFor } from "./navigation.ts";
 
 test("every nav link is an absolute path and unique", () => {
   const hrefs = NAV_ITEMS.map((item) => item.href);
@@ -37,4 +37,14 @@ test("field staff reach expenses but not the employees' advances", () => {
   assert.ok(labels(["AUDITOR"]).includes("Expenses"));
   assert.ok(labels(["ACCOUNTS_ASSISTANT"]).includes("Employees"));
   assert.ok(!labels([]).includes("Expenses"));
+});
+
+test("the sidebar groups links under headings, dashboard first, empty headings left out", () => {
+  for (const item of NAV_ITEMS) if (item.href !== "/") assert.ok(item.group, `${item.label} has a heading`);
+  const admin = navSectionsFor(["ADMIN"]);
+  assert.deepEqual(admin.map((s) => s.group), [null, "Sales", "Purchases", "Projects and staff", "Cash and bank", "Books", "Setup"]);
+  assert.deepEqual(admin[0].items.map((i) => i.label), ["Dashboard"]);
+  assert.deepEqual(admin.flatMap((s) => s.items).length, navItemsFor(["ADMIN"]).length);
+  const field = navSectionsFor(["PROJECT_MANAGER"]);
+  assert.deepEqual(field.map((s) => s.group), [null, "Projects and staff", "Setup"]);
 });

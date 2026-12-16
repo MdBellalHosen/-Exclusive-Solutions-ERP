@@ -40,12 +40,12 @@ export default async function DebitNotePage({ params }: { params: Promise<{ id: 
       </div>
 
       {!posted && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {note.status === "DRAFT" ? "Draft: the bill does not change until it is posted." : "Cancelled: this debit note was never posted."}
         </p>
       )}
 
-      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+      <article className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <CompanyLogo size={48} />
@@ -73,13 +73,13 @@ export default async function DebitNotePage({ params }: { params: Promise<{ id: 
 
         <div className="grid gap-4 text-sm sm:grid-cols-2">
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">From</h2>
+            <h2 className="text-xs font-semibold text-slate-500">From</h2>
             <p className="font-medium">{note.company.name}</p>
             <p className="whitespace-pre-line text-slate-700">{note.company.address}</p>
             <p>BIN: {note.company.bin ?? "not set"}</p>
           </section>
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">To</h2>
+            <h2 className="text-xs font-semibold text-slate-500">To</h2>
             <p className="font-medium">{bill.supplier.name}</p>
             <p className="whitespace-pre-line text-slate-700">{bill.supplier.address}</p>
             <p>BIN: {bill.supplier.bin ?? "None"}</p>

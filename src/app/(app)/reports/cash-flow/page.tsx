@@ -24,7 +24,7 @@ export default async function CashFlowPage({ searchParams }: { searchParams: Pro
       values={{ from: p.from, to: p.to }}
       exportQuery={queryString("cash-flow", { from: p.from, to: p.to })}
     >
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[560px] text-sm">
           <tbody>
             <tr className="bg-slate-50 font-medium">

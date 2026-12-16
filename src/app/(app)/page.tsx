@@ -13,7 +13,7 @@ import { reminders } from "@/modules/reports/reminders";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const card = "rounded-lg border border-slate-200 bg-white p-5";
+const card = "rounded-xl border border-slate-200 bg-white p-5";
 const KIND_LABELS: Record<string, string> = { CASH: "Cash", BANK: "Bank", WALLET: "Wallet" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
@@ -25,14 +25,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       {denied && (
-        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Your role does not have access to that page. Ask an Admin if you need it.
         </p>
       )}
       <header>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">Dashboard</h1>
         <p className="mt-1 text-sm text-slate-600">
-          {user.name} · {formatDate(today)}
+          Figures as on {formatDate(today)}, for {user.name}.
         </p>
       </header>
       {books ? <BooksDashboard today={today} user={user} /> : <FieldDashboard userId={user.id} roles={user.roles} today={today} />}
@@ -46,13 +46,14 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
   return (
     <>
       {attention.length > 0 && (
-        <section aria-label="Needs attention" className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <section aria-label="Needs attention" className="rounded-xl border border-amber-200 border-l-4 border-l-amber-400 bg-amber-50/70 px-5 py-4">
           <h2 className="text-sm font-semibold text-amber-900">Needs attention</h2>
-          <ul className="mt-2 space-y-1 text-sm">
+          <ul className="mt-2 grid gap-x-8 gap-y-1.5 text-sm md:grid-cols-2">
             {attention.map((r) => (
-              <li key={r.key}>
-                <Link href={r.href} className={`hover:underline ${r.urgent ? "font-medium text-red-700" : "text-slate-800"}`}>
-                  {r.text} →
+              <li key={r.key} className="flex items-start gap-2">
+                <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${r.urgent ? "bg-red-600" : "bg-amber-500"}`} />
+                <Link href={r.href} className={`hover:underline ${r.urgent ? "font-semibold text-red-700" : "text-slate-800"}`}>
+                  {r.text}
                 </Link>
               </li>
             ))}
@@ -60,28 +61,28 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
         </section>
       )}
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href="/banking" className={`${card} hover:border-brand-300`}>
-          <p className="text-sm font-medium text-slate-600">Cash, bank and wallets</p>
+        <Link href="/banking" className="rounded-xl bg-brand-600 p-5 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-700">
+          <p className="text-sm font-medium text-brand-100">Cash, bank and wallets</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.money.total)}</p>
-          <p className="mt-1 text-xs text-slate-500">Balances today, all accounts</p>
+          <p className="mt-1 text-xs text-brand-200">Balances today, all accounts</p>
         </Link>
-        <Link href="/receivables" className={`${card} hover:border-brand-300`}>
+        <Link href="/receivables" className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
           <p className="text-sm font-medium text-slate-600">Receivables due</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.receivables.dueSoon)}</p>
           <p className="mt-1 text-xs text-slate-500">
             Next 7 days
-            {toPaisa(d.receivables.overdue) > 0n && <span className="text-amber-700"> · {formatTaka(d.receivables.overdue)} overdue</span>}
+            {toPaisa(d.receivables.overdue) > 0n && <span className="text-amber-700">, plus {formatTaka(d.receivables.overdue)} overdue</span>}
           </p>
         </Link>
-        <Link href="/payables" className={`${card} hover:border-brand-300`}>
+        <Link href="/payables" className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
           <p className="text-sm font-medium text-slate-600">Payables due</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.payables.dueSoon)}</p>
           <p className="mt-1 text-xs text-slate-500">
             Next 7 days
-            {toPaisa(d.payables.overdue) > 0n && <span className="text-amber-700"> · {formatTaka(d.payables.overdue)} overdue</span>}
+            {toPaisa(d.payables.overdue) > 0n && <span className="text-amber-700">, plus {formatTaka(d.payables.overdue)} overdue</span>}
           </p>
         </Link>
-        <Link href={`/reports/profit-and-loss?from=${d.month.from}&to=${d.month.to}`} className={`${card} hover:border-brand-300`}>
+        <Link href={`/reports/profit-and-loss?from=${d.month.from}&to=${d.month.to}`} className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
           <p className="text-sm font-medium text-slate-600">This month</p>
           <p className={`mt-2 text-2xl font-semibold tabular-nums ${net < 0n ? "text-red-700" : ""}`}>{formatTaka(d.month.net)}</p>
           <p className="mt-1 text-xs text-slate-500">
@@ -91,7 +92,7 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
       </section>
 
       {d.money.negative.length > 0 && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           Below zero: {d.money.negative.join(", ")}. A payment was probably recorded before the cash came in.
         </p>
       )}
@@ -199,10 +200,10 @@ async function FieldDashboard({ userId, roles, today }: { userId: string; roles:
             {waiting > 0 ? `${waiting} of your claims ${waiting === 1 ? "is" : "are"} waiting for approval.` : "None of your claims is waiting."}
           </p>
           <div className="mt-3 flex gap-2">
-            <Link href="/expenses/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+            <Link href="/expenses/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
               New expense
             </Link>
-            <Link href="/expenses" className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700">
+            <Link href="/expenses" className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700">
               My expenses
             </Link>
           </div>

@@ -53,7 +53,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-6">
       {negativeCash.map((warning) => (
-        <p key={warning.accountId} role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden">
+        <p key={warning.accountId} role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden">
           {isOpen ? "Posting this voucher takes" : "This voucher took"} {warning.account} to {formatTaka(warning.balance)} at the end of
           the day. Cash cannot be negative: check that the money came from this account, or enter the missing receipt first.
         </p>
@@ -74,7 +74,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         <StatusBadge status={voucher.status} />
       </header>
 
-      <dl className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <dt className="text-slate-500">Date</dt>
           <dd className="font-medium tabular-nums">{formatDate(fromDbDate(voucher.date))}</dd>
@@ -119,9 +119,9 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         )}
       </dl>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[700px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-4 py-2">Account</th>
               <th className="px-4 py-2">Party / project</th>
@@ -160,7 +160,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
       </div>
 
       {voucher.allocations.length > 0 && (
-        <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
           <h2 className="mb-2 font-semibold">{voucher.allocations.some((a) => a.bill) ? "Bills settled" : "Invoices settled"}</h2>
           <ul className="space-y-1">
             {voucher.allocations.map((a) => (
@@ -208,7 +208,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         <p className="border-t border-slate-400 pt-2">Approved by</p>
       </div>
 
-      <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+      <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm print:hidden">
         <h2 className="font-semibold">Attachments</h2>
         {files.length === 0 ? (
           <p className="text-slate-500">None yet.</p>
@@ -228,7 +228,7 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
       </section>
 
       {manual && voucher.status !== "CANCELLED" && can(user.roles, "documents.draft") && (
-        <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+        <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm print:hidden">
           <summary className="cursor-pointer font-semibold">Repeat this voucher every month</summary>
           <p className="mt-2 text-slate-600">
             For rent, salaries, depreciation and the like. Each month a draft copy is made on the chosen day, to check and post as usual.{" "}

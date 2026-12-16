@@ -22,7 +22,7 @@ export type DebitNoteValues = {
 };
 
 const field =
-  "block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const label = "text-sm font-medium text-slate-700";
 
 export function DebitNoteForm({
@@ -58,7 +58,7 @@ export function DebitNoteForm({
       <input type="hidden" name="payload" value={JSON.stringify({ billId, ...header, lines })} />
       {debitNoteId && <input type="hidden" name="debitNoteId" value={debitNoteId} />}
 
-      <fieldset className="flex flex-wrap gap-6 rounded-lg border border-slate-200 bg-white p-5 text-sm">
+      <fieldset className="flex flex-wrap gap-6 rounded-xl border border-slate-200 bg-white p-5 text-sm">
         <legend className="px-1 font-medium text-slate-700">What changed</legend>
         <label className="flex items-start gap-2">
           <input type="radio" name="direction" checked={decrease} onChange={() => setHeader({ ...header, direction: "DECREASE" })} />
@@ -76,7 +76,7 @@ export function DebitNoteForm({
         </label>
       </fieldset>
 
-      <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
         <label className={label}>
           Date
           <input type="date" required value={header.date} onChange={(e) => setHeader({ ...header, date: e.target.value })} className={`mt-1 ${field}`} />
@@ -97,9 +97,9 @@ export function DebitNoteForm({
         </label>
       </section>
 
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-3 py-2">Bill line</th>
               {decrease && <th className="px-3 py-2 text-right">Qty left</th>}
@@ -153,14 +153,14 @@ export function DebitNoteForm({
       </section>
 
       {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save draft"}
       </button>

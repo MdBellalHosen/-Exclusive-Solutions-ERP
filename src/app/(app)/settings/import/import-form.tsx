@@ -4,7 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { IMPORT_KINDS, IMPORTS, type ImportKind } from "@/lib/import-templates";
 import { importAction } from "./actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const OUTCOME_STYLE = {
   ready: "text-slate-700",
   imported: "text-green-700",
@@ -23,7 +23,7 @@ export function ImportForm({ goLiveDate, canOpen }: { goLiveDate: string; canOpe
 
   return (
     <div className="space-y-4">
-      <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
         <input ref={mode} type="hidden" name="mode" defaultValue="check" />
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-medium text-slate-700">
@@ -57,7 +57,7 @@ export function ImportForm({ goLiveDate, canOpen }: { goLiveDate: string; canOpe
         <div className="flex gap-2">
           <button type="submit" onClick={() => {
               if (mode.current) mode.current.value = "check";
-            }} disabled={pending} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-60">
+            }} disabled={pending} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-60">
             Check the file
           </button>
           <button
@@ -66,14 +66,14 @@ export function ImportForm({ goLiveDate, canOpen }: { goLiveDate: string; canOpe
               if (mode.current) mode.current.value = "import";
             }}
             disabled={pending}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {pending ? "Working…" : "Import"}
           </button>
         </div>
       </form>
 
-      {state?.error && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
       {state?.results && state.counts && (
         <section className="space-y-2">
           <p className="text-sm text-slate-700">
@@ -82,9 +82,9 @@ export function ImportForm({ goLiveDate, canOpen }: { goLiveDate: string; canOpe
             <span className={state.counts.error ? "font-medium text-red-700" : ""}>{state.counts.error} with problems</span>.
             {state.mode === "import" && state.counts.error > 0 && " Fix those rows and import the same file again: rows already in are skipped."}
           </p>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className="px-3 py-2">Row</th>
                   <th className="px-3 py-2">Record</th>

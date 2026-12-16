@@ -38,9 +38,9 @@ export default async function TrialBalancePage({ searchParams }: { searchParams:
             </p>
           )}
           {filtered && <p className="text-sm text-slate-600">Filtered to one project or party, so the columns need not balance.</p>}
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
             <table className="w-full min-w-[860px] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className={th}>Account</th>
                   <th className={th}>Type</th>

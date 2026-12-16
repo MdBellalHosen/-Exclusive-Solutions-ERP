@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { compareAction } from "../actions";
 import { ComparisonTable } from "../comparison-table";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const HELP = {
   TRIAL_BALANCE:
     "Columns: Code and/or Account, then Debit and Credit (or one Balance column, with Dr/Cr or minus for credit). Put this system's account code next to each line of the old trial balance; lines are matched by code, then by name. Receivables, payables and advances are compared as totals.",
@@ -19,7 +19,7 @@ export function CompareForm({ defaultKind, goLiveDate, today }: { defaultKind: k
   const [opening, setOpening] = useState(goLiveDate !== null);
   return (
     <div className="space-y-4">
-      <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-medium text-slate-700">
             Compare
@@ -45,11 +45,11 @@ export function CompareForm({ defaultKind, goLiveDate, today }: { defaultKind: k
           </label>
         )}
         <p className="text-xs text-slate-500">{HELP[kind]}</p>
-        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
           {pending ? "Comparing…" : "Compare"}
         </button>
       </form>
-      {state?.error && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{state.error}</p>}
       {state?.result && (
         <section className="space-y-2">
           <p className={`text-sm ${state.differences === 0 ? "text-green-700" : "font-medium text-red-700"}`}>

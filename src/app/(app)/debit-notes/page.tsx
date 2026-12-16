@@ -37,9 +37,9 @@ export default async function DebitNotesPage() {
           No debit notes yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Number</th>
                 <th className="px-4 py-2">Date</th>
@@ -63,7 +63,7 @@ export default async function DebitNotesPage() {
                   <td className="px-4 py-2">{note.bill.number}</td>
                   <td className="px-4 py-2">{note.direction === "DECREASE" ? "Owe less" : "Owe more"}</td>
                   <td className="px-4 py-2">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[note.status]}`}>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-current/20 ${STATUS_STYLE[note.status]}`}>
                       {note.status === "POSTED" ? "Posted" : note.status === "DRAFT" ? "Draft" : "Cancelled"}
                     </span>
                   </td>

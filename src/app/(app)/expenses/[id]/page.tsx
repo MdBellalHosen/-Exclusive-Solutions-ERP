@@ -66,9 +66,9 @@ export default async function ClaimPage({
           <ClaimStatus status={claim.status} label={claimStatusLabel(claim.status, claim.managerApprovedById !== null, needsManager)} />
         </div>
       </header>
-      {submitted && <p className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">Submitted. You will see it here as it is approved.</p>}
+      {submitted && <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">Submitted. You will see it here as it is approved.</p>}
 
-      <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+      <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
         {rows.map(([term, value]) => (
           <div key={term} className="grid gap-1 px-4 py-2.5 sm:grid-cols-3">
             <dt className="text-slate-500">{term}</dt>

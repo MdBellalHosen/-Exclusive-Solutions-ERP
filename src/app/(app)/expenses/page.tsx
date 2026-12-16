@@ -40,7 +40,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           </p>
         </div>
         {submits && (
-          <Link href="/expenses/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+          <Link href="/expenses/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
             New expense
           </Link>
         )}
@@ -63,7 +63,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           {view === "review" ? "Nothing is waiting for your approval." : "No expenses yet."}
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {claims.map((c) => {
             const needsManager = c.project?.managerId != null && c.project.managerId !== c.submittedById;
             return (

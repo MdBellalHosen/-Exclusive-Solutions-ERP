@@ -23,9 +23,9 @@ export function StatementTable({
   ledgerLink?: (accountId: string) => string;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full min-w-[560px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+        <thead className="text-left text-xs">
           <tr>
             <th className={th}>{title}</th>
             <th className={`${th} text-right`}>{columns[0]}</th>
