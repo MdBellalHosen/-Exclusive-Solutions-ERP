@@ -6,7 +6,7 @@ Phase 1 is the **Accounts module**: one double-entry ledger for cash, bank, bKas
 
 The full requirements are in [docs/PRD.md](docs/PRD.md).
 
-**Live demo:** not deployed yet. Follow [docs/DEPLOY.md](docs/DEPLOY.md) to put a test copy online with Vercel and Neon, then replace this line with the link.
+**Live:** <https://exclusive-solutions-erp.vercel.app> (test copy on Vercel's free plan with a Neon database in Singapore; see [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 ## Status
 
