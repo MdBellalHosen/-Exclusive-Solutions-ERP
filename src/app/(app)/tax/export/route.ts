@@ -1,14 +1,22 @@
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
-import { toCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
 import { toBusinessDate } from "@/lib/fiscal-year";
 import { canViewVouchers } from "@/lib/permissions";
+import { readFormat, spreadsheetResponse } from "@/lib/spreadsheet-download";
 import { getCurrentUser } from "@/lib/session";
 import { TAX_BOOKS, taxBookRows, type TaxBook } from "@/modules/tax/export";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-/** A tax book as CSV, which Excel opens directly. */
+const SHEETS: Record<TaxBook, string> = {
+  return: "Mushak 9.1",
+  sales: "Mushak 6.2 sales book",
+  purchases: "Mushak 6.1 purchase book",
+  vds: "VDS register",
+  "income-tax": "Income tax register",
+};
+
+/** A tax book as an Excel workbook (format=xlsx) or CSV. */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response("Sign in first.", { status: 401 });
@@ -23,11 +31,5 @@ export async function GET(request: Request) {
   if (from > to) return new Response("The start date is after the end date.", { status: 400 });
 
   const { name, rows } = await taxBookRows(prisma, DEFAULT_COMPANY_ID, book as TaxBook, { month, from, to });
-  return new Response(toCsv(rows), {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${name}.csv"`,
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return spreadsheetResponse(rows, name, SHEETS[book as TaxBook], readFormat(params.get("format")));
 }

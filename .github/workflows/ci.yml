@@ -245,6 +245,10 @@ jobs:
           grep -q 'Liabilities and equity' page.html
           curl -s -b assistant.txt -o page.csv -w "   /reports/export: %{http_code}\n" "http://localhost:3000/reports/export?report=profit-and-loss"
           grep -q 'Net profit before tax' page.csv
+          curl -s -b assistant.txt -o page.xlsx -w "   /reports/export (Excel): %{http_code} %{content_type}\n" "http://localhost:3000/reports/export?report=trial-balance&format=xlsx"
+          python3 -c "import sys, zipfile; z = zipfile.ZipFile('page.xlsx'); assert z.testzip() is None; sheet = z.read('xl/worksheets/sheet1.xml').decode(); assert 'Opening' in sheet and 'Trial balance' in z.read('xl/workbook.xml').decode()"
+          curl -s -b assistant.txt -o page.xlsx -w "   /tax/export (Excel): %{http_code}\n" "http://localhost:3000/tax/export?book=return&format=xlsx"
+          python3 -c "import zipfile; z = zipfile.ZipFile('page.xlsx'); assert 'Net payable VAT' in z.read('xl/worksheets/sheet1.xml').decode()"
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
