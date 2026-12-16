@@ -296,7 +296,8 @@ jobs:
             done
             echo "::error::$1 did not open for anyone"; failed=1
           }
-          for page in / /vouchers /vouchers/new /vouchers/recurring /invoices /invoices/new /invoices/recurring /receipts /receipts/new \
+          # Recording receipts is for Accountants and Admins, who need two-step sign-in, so /receipts/new is left out.
+          for page in / /vouchers /vouchers/new /vouchers/recurring /invoices /invoices/new /invoices/recurring /receipts \
             /credit-notes /credit-notes/new /customers /suppliers /bills /bills/new /payments /payments/new /debit-notes /debit-notes/new \
             /receivables /payables /projects /expenses /expenses/new /employees /banking /cheques /cheques/new /tax "/tax?book=sales" \
             "/tax?book=purchases" "/tax?book=vds" "/tax?book=income-tax" /reports /reports/trial-balance /reports/profit-and-loss \

@@ -286,8 +286,13 @@ export async function seedDemo(db: Db, options: DemoOptions) {
     const saved = await db.bill.findUniqueOrThrow({ where: { id }, select: { total: true, foreignTotal: true } });
     return { id, total: (saved.foreignTotal ?? saved.total).toString() };
   };
-  const pay = (supplierId: string, date: string, bills: Bought[], options: { from?: string; cheque?: string; fxRate?: string; charges?: string } = {}) =>
-    paySupplier(
+  /** A supplier payment by the Accountant; one above the approval limit waits for the Admin, who approves it. */
+  const approved = async (payment: { voucherId: string; status: "POSTED" | "SUBMITTED" }) => {
+    if (payment.status === "SUBMITTED") await postVoucher(db, payment.voucherId, companyId, admin);
+    return payment;
+  };
+  const pay = async (supplierId: string, date: string, bills: Bought[], options: { from?: string; cheque?: string; fxRate?: string; charges?: string } = {}) =>
+    approved(await paySupplier(
       db,
       {
         companyId,
@@ -300,7 +305,7 @@ export async function seedDemo(db: Db, options: DemoOptions) {
         allocations: bills.map((b) => ({ billId: b.id, amount: b.total })),
       },
       accountant,
-    );
+    ));
 
   /** A hand-entered voucher, drafted by the assistant and posted (an Admin approves large payments). */
   const voucher = async (type: "PAYMENT" | "RECEIPT" | "JOURNAL" | "CONTRA", date: string, narration: string, lines: VoucherLineInput[], status: "POSTED" | "SUBMITTED" | "DRAFT" = "POSTED") => {
@@ -386,7 +391,7 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   await pay(apex, on(3, 10), [civil1, civil2]);
 
   // Padma: the structure is ordered and partly paid ahead; a debit note for short delivery.
-  await paySupplier(db, { companyId, supplierId: bengalSteel, date: on(2, 25), paidFromAccountId: bank, advance: "500000", allocations: [], narration: "Advance for 500 kW structure" }, accountant);
+  await approved(await paySupplier(db, { companyId, supplierId: bengalSteel, date: on(2, 25), paidFromAccountId: bank, advance: "500000", allocations: [], narration: "Advance for 500 kW structure" }, accountant));
   const steel2 = await buy(bengalSteel, "BSS-6.3-1240", on(3, 14), [["GI mounting structure, 500 kW", "1", "1950000", "5150", true]], { projectId: prj2, days: 45 });
   const steelLine = await db.billLine.findFirstOrThrow({ where: { billId: steel2.id } });
   const { id: debitNote } = await createDraftDebitNote(
@@ -433,9 +438,9 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   const rafiq = (await createEmployee(db, { companyId, name: "Rafiq Hasan", phone: "01711-000101", userId: pm.id }, accountant)).id;
   const sumon = (await createEmployee(db, { companyId, name: "Sumon Mia", phone: "01711-000102", userId: engineer.id }, accountant)).id;
   await createEmployee(db, { companyId, name: "Jamal Uddin (driver)", phone: "01711-000103" }, accountant);
-  await moveAdvance(db, { companyId, employeeId: sumon, date: on(1, 8), amount: "25000", accountId: cash, direction: "GIVE" }, accountant);
-  await moveAdvance(db, { companyId, employeeId: rafiq, date: on(2, 1), amount: "15000", accountId: bkash, direction: "GIVE" }, accountant);
-  await moveAdvance(db, { companyId, employeeId: sumon, date: on(3, 15), amount: "5000", accountId: cash, direction: "RETURN" }, accountant);
+  await approved(await moveAdvance(db, { companyId, employeeId: sumon, date: on(1, 8), amount: "25000", accountId: cash, direction: "GIVE" }, accountant));
+  await approved(await moveAdvance(db, { companyId, employeeId: rafiq, date: on(2, 1), amount: "15000", accountId: bkash, direction: "GIVE" }, accountant));
+  await approved(await moveAdvance(db, { companyId, employeeId: sumon, date: on(3, 15), amount: "5000", accountId: cash, direction: "RETURN" }, accountant));
   const claim = (date: string, amount: string, expense: string, description: string, projectId: string | null) =>
     submitClaim(db, { companyId, date, amount, expenseAccountId: account(expense), projectId, description, paidFrom: PAID_BY_EMPLOYEE }, engineer);
   const claims = [

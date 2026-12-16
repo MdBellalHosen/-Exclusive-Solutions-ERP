@@ -25,6 +25,10 @@ describe("demo data", () => {
     const health = await checkBooks(db, c.companyId);
     assert.deepEqual(health.problems, []);
 
+    // Only the latest salary voucher waits for approval; supplier payments above the limit were approved.
+    assert.equal(await db.voucher.count({ where: { companyId: c.companyId, status: "SUBMITTED" } }), 1);
+    assert.ok((await db.vdsCertificate.count({ where: { companyId: c.companyId } })) >= 1);
+
     // The opening balances clearing account is back at zero once the old documents are in.
     const clearing = await db.ledgerEntry.aggregate({ where: { companyId: c.companyId, account: { code: "3900" } }, _sum: { debit: true, credit: true } });
     assert.equal(clearing._sum.debit?.toString(), clearing._sum.credit?.toString());
