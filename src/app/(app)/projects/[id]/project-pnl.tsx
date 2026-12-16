@@ -30,7 +30,7 @@ export function ProjectPnl({ pnl }: { pnl: Pnl }) {
       <h2 className="text-lg font-semibold">Profit and budget</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-500">{card.label}</p>
             <p className={`mt-1 text-xl font-semibold tabular-nums ${card.bad ? "text-red-700" : ""}`}>{card.value}</p>
             <p className="mt-1 text-xs text-slate-500">{card.note}</p>
@@ -48,9 +48,9 @@ export function ProjectPnl({ pnl }: { pnl: Pnl }) {
           No budget or costs yet.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Cost head</th>
                 <th className="px-4 py-2 text-right">Budget ৳</th>

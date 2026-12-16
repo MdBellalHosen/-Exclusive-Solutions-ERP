@@ -34,9 +34,9 @@ export default async function DayBookPage({ searchParams }: { searchParams: Prom
       {book.rows.length === 0 ? (
         <Empty text={`Nothing posted ${period.from === period.to ? `on ${formatDate(period.from)}` : "in this period"}.`} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className={th}>Date</th>
                 <th className={th}>Voucher</th>

@@ -25,7 +25,7 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
         {can(user.roles, "documents.draft") && (
-          <Link href="/suppliers/new" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+          <Link href="/suppliers/new" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
             New supplier
           </Link>
         )}
@@ -37,9 +37,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           defaultValue={q}
           placeholder="Search by name, code or phone"
           aria-label="Search suppliers"
-          className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
         />
-        <button type="submit" className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm">
+        <button type="submit" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm">
           Search
         </button>
       </form>
@@ -49,9 +49,9 @@ export default async function SuppliersPage({ searchParams }: { searchParams: Pr
           {q ? "No suppliers match that search." : "No suppliers yet."}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Where</th>

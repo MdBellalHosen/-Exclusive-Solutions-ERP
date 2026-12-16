@@ -45,7 +45,7 @@ export default async function NewCreditNotePage({ searchParams }: { searchParams
         </p>
       </header>
       {invoice.status !== "POSTED" ? (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Only posted invoices can be credited. A draft invoice can simply be edited or cancelled.
         </p>
       ) : (

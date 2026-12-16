@@ -39,10 +39,10 @@ export default async function TaxRatesPage() {
       {isAdmin && <AddTaxRateForm today={today} />}
 
       {kinds.map((kind) => (
-        <section key={kind} className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <section key={kind} className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold">{KIND_LABELS[kind]}</h2>
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Code</th>
                 <th className="px-4 py-2">Name</th>

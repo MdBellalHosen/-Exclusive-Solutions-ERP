@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { repeatInvoiceAction } from "../recurring-actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 
 const INTERVALS = [
   { months: 1, label: "Every month" },
@@ -45,9 +45,9 @@ export function RepeatInvoiceForm({ invoiceId, name, day, start }: { invoiceId: 
           <input name="endDate" type="date" className={field} />
         </label>
       </div>
-      {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
-      {state?.message && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>}
-      <button type="submit" disabled={pending} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-60">
+      {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
+      {state?.message && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>}
+      <button type="submit" disabled={pending} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-60">
         Bill on this schedule
       </button>
     </form>

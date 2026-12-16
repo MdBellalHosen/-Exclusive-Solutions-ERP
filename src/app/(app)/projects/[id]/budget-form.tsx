@@ -7,7 +7,7 @@ import { saveBudgetAction } from "../actions";
 export function BudgetForm({ projectId, values }: { projectId: string; values: Record<string, string> }) {
   const [state, action, pending] = useActionState(saveBudgetAction, undefined);
   return (
-    <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <input type="hidden" name="projectId" value={projectId} />
       <div>
         <h3 className="text-sm font-semibold">Set the budget</h3>
@@ -21,14 +21,14 @@ export function BudgetForm({ projectId, values }: { projectId: string; values: R
               name={`budget.${head}`}
               defaultValue={values[head] ?? ""}
               inputMode="decimal"
-              className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums"
+              className="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums"
             />
           </label>
         ))}
       </div>
-      {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
-      {state?.message && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>}
-      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
+      {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
+      {state?.message && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>}
+      <button type="submit" disabled={pending} className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
         Save budget
       </button>
     </form>

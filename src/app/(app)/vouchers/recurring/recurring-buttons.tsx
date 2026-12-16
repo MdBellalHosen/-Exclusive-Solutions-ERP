@@ -14,7 +14,7 @@ export function RecurringButton({ intent, id, label, primary = false }: { intent
         disabled={pending}
         className={
           primary
-            ? "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            ? "rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
             : "text-sm text-brand-700 underline disabled:opacity-60"
         }
       >

@@ -48,25 +48,25 @@ export default async function OpeningBalancesPage({ searchParams }: { searchPara
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-sm text-slate-500">Go-live date</p>
           <p className="mt-1 text-lg font-semibold">{formatDate(goLiveDate)}</p>
           {!status.journal && (
             <form method="get" className="mt-2 flex gap-2">
               <input type="hidden" name="tab" value={tab} />
-              <input type="date" name="date" defaultValue={goLiveDate} className="rounded-md border border-slate-300 px-2 py-1 text-sm" />
-              <button type="submit" className="rounded-md border border-slate-300 px-2 py-1 text-sm">
+              <input type="date" name="date" defaultValue={goLiveDate} className="rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+              <button type="submit" className="rounded-lg border border-slate-300 px-2 py-1 text-sm">
                 Use
               </button>
             </form>
           )}
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-sm text-slate-500">Customers owe</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatTaka(status.totals.invoices)}</p>
           <p className="text-xs text-slate-500">{status.invoices.length} invoices, retention included</p>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-sm text-slate-500">We owe suppliers</p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{formatTaka(status.totals.bills)}</p>
           <p className="text-xs text-slate-500">{status.bills.length} bills</p>
@@ -103,7 +103,7 @@ export default async function OpeningBalancesPage({ searchParams }: { searchPara
       {tab === "advances" && <AdvancesTab goLiveDate={goLiveDate} status={status} />}
       {tab === "accounts" &&
         (status.journal ? (
-          <p className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm">
+          <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm">
             Account balances were posted on {formatDate(fromDbDate(status.journal.date))} as{" "}
             <Link href={`/vouchers/${status.journal.id}`} className="font-medium text-brand-700 underline">
               {status.journal.number}
@@ -117,7 +117,7 @@ export default async function OpeningBalancesPage({ searchParams }: { searchPara
             clearing={status.clearingAccountId ? { accountId: status.clearingAccountId, balance: status.clearingBalance } : null}
           />
         ) : (
-          <p className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600">An Admin enters the account balances.</p>
+          <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600">An Admin enters the account balances.</p>
         ))}
     </div>
   );
@@ -242,9 +242,9 @@ function List({
   }
   const textColumns = head.length - rows[0].amounts.length;
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+        <thead className="text-left text-xs">
           <tr>
             {head.map((h, i) => (
               <th key={h} className={i >= textColumns ? `${th} text-right` : th}>

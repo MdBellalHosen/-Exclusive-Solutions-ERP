@@ -49,18 +49,18 @@ export default async function MoneyBookPage({
           <form method="get" className="flex items-end gap-2">
             <label className="text-sm font-medium text-slate-700">
               From
-              <input type="date" name="from" defaultValue={from} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="from" defaultValue={from} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
             <label className="text-sm font-medium text-slate-700">
               To
-              <input type="date" name="to" defaultValue={to} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+              <input type="date" name="to" defaultValue={to} className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
             </label>
-            <button type="submit" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <button type="submit" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               Show
             </button>
           </form>
           {book.account.kind === "BANK" && (
-            <Link href={`/banking/${book.account.id}/reconcile`} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm">
+            <Link href={`/banking/${book.account.id}/reconcile`} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               Reconcile
             </Link>
           )}
@@ -79,15 +79,15 @@ export default async function MoneyBookPage({
       </header>
 
       {book.wentNegative && (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           Cash went below zero on {formatDate(book.wentNegative.date)} ({formatTaka(book.wentNegative.balance)}). Cash cannot be
           negative: a receipt is missing or a payment was entered from the wrong account.
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white print:border-0">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white print:border-0">
         <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-3 py-2">Voucher</th>
               <th className="px-3 py-2">Party</th>

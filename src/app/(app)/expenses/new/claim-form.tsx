@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitClaimAction } from "../actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-base sm:text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-base sm:text-sm";
 const label = "block text-sm font-medium text-slate-700";
 const MAX_BYTES = 3 * 1024 * 1024;
 
@@ -29,7 +29,7 @@ export function ClaimForm({
   const [fileError, setFileError] = useState<string | null>(null);
 
   return (
-    <form action={formAction} className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+    <form action={formAction} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <label className={label}>
         Amount (৳)
         <input name="amount" required inputMode="decimal" autoComplete="off" placeholder="0.00" className={`${field} text-lg`} />
@@ -112,12 +112,12 @@ export function ClaimForm({
           className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm"
         />
       </label>
-      {fileError && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{fileError}</p>}
-      {state?.error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
+      {fileError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{fileError}</p>}
+      {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
       <button
         type="submit"
         disabled={pending || fileError !== null}
-        className="w-full rounded-md bg-brand-600 px-4 py-3 text-base font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto sm:py-2 sm:text-sm"
+        className="w-full rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-3 text-base font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto sm:py-2 sm:text-sm"
       >
         {pending ? "Sending…" : "Submit for approval"}
       </button>

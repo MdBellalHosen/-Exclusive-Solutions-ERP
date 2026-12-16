@@ -30,9 +30,9 @@ export default async function BankingPage() {
         </p>
       </header>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               <th className="px-4 py-2">Account</th>
               <th className="px-4 py-2">Kind</th>

@@ -21,7 +21,7 @@ export default async function SecurityPage() {
       </header>
 
       {required && !user.twoFactorEnabled && (
-        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Your role needs two-factor authentication. Turn it on below to use the rest of the ERP.
         </p>
       )}

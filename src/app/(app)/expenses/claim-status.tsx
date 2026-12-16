@@ -16,5 +16,5 @@ export function claimStatusLabel(status: string, managerApproved: boolean, needs
 }
 
 export function ClaimStatus({ status, label }: { status: string; label: string }) {
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STYLES[status] ?? STYLES.DRAFT}`}>{label}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-current/20 ${STYLES[status] ?? STYLES.DRAFT}`}>{label}</span>;
 }

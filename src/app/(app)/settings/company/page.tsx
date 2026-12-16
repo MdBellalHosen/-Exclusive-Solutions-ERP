@@ -19,7 +19,7 @@ export default async function CompanyPage() {
         </p>
       </header>
       {!company.bin && (
-        <p role="alert" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           The company BIN is not set yet. Add it before issuing tax invoices.
         </p>
       )}

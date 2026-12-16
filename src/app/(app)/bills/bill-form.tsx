@@ -11,7 +11,7 @@ import type { BillFormOptions } from "./form-data";
 type Line = BillFormLine & { key: number };
 
 const field =
-  "block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const label = "text-sm font-medium text-slate-700";
 const hint = "font-normal text-slate-500";
 
@@ -115,7 +115,7 @@ export function BillForm({
       <input type="hidden" name="payload" value={payload} />
       {billId && <input type="hidden" name="billId" value={billId} />}
 
-      <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
         <label className={`${label} sm:col-span-2`}>
           Supplier
           <select
@@ -209,9 +209,9 @@ export function BillForm({
         )}
       </section>
 
-      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full min-w-[1100px] text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs">
             <tr>
               {landed && <th className="w-52 px-2 py-2">Cost</th>}
               <th className="px-2 py-2">Description</th>
@@ -330,7 +330,7 @@ export function BillForm({
       </section>
 
       {totals && (
-        <dl className="ml-auto grid max-w-sm grid-cols-2 gap-y-1 rounded-lg border border-slate-200 bg-white p-4 text-sm tabular-nums">
+        <dl className="ml-auto grid max-w-sm grid-cols-2 gap-y-1 rounded-xl border border-slate-200 bg-white p-4 text-sm tabular-nums">
           {foreign && (
             <>
               <dt className="text-slate-500">Total in {currency}</dt>
@@ -351,7 +351,7 @@ export function BillForm({
       )}
 
       {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
@@ -359,7 +359,7 @@ export function BillForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save draft bill"}
       </button>

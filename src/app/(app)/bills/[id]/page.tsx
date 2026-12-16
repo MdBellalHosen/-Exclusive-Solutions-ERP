@@ -62,12 +62,12 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {!posted && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {bill.status === "DRAFT" ? "Draft: not in the books until it is posted." : "Cancelled: this bill was never posted."}
         </p>
       )}
 
-      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+      <article className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <CompanyLogo size={48} />
@@ -94,7 +94,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
 
         <div className="grid gap-4 text-sm sm:grid-cols-2">
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Supplier</h2>
+            <h2 className="text-xs font-semibold text-slate-500">Supplier</h2>
             <p className="font-medium">
               <Link href={`/suppliers/${bill.supplier.id}`} className="hover:underline print:no-underline">
                 {bill.supplier.name}
@@ -104,7 +104,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             {!bill.supplier.isForeign && <p>BIN: {bill.supplier.bin ?? "None"}</p>}
           </section>
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">{foreign ? "Their invoice" : "Their Mushak 6.3"}</h2>
+            <h2 className="text-xs font-semibold text-slate-500">{foreign ? "Their invoice" : "Their Mushak 6.3"}</h2>
             <p className="font-medium">{bill.supplierInvoiceNo ?? "Not entered"}</p>
             {!foreign && (
               <p className={claimable ? "text-green-700" : "text-amber-800"}>
@@ -205,7 +205,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       </article>
 
       {(bill.debitNotes.length > 0 || (posted && !foreign && canDraft)) && (
-        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+        <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Debit notes</h2>
             {posted && !foreign && canDraft && (
@@ -232,7 +232,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       )}
 
       {landed && (
-        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 print:hidden">
+        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 print:hidden">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-lg font-semibold">Landed cost</h2>
             {canDraft && (
@@ -256,7 +256,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           </dl>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs">
                 <tr>
                   <th className="py-2 pr-2">Item</th>
                   <th className="px-2 py-2 text-right">Qty</th>

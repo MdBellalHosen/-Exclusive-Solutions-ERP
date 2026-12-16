@@ -28,9 +28,9 @@ export function OpeningDocument({
       <Link href={kind === "invoice" ? "/invoices" : "/bills"} className="text-sm text-slate-600 underline">
         ← {kind === "invoice" ? "Invoices" : "Bills"}
       </Link>
-      <article className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <article className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
         <div>
-          <p className="text-xs uppercase tracking-wide text-slate-500">Brought forward from the old books</p>
+          <p className="text-xs text-slate-500">Brought forward from the old books</p>
           <h1 className="mt-1 text-2xl font-semibold">{number}</h1>
           {status === "CANCELLED" && <p className="mt-1 text-sm font-medium text-red-700">Removed from the opening balances.</p>}
         </div>

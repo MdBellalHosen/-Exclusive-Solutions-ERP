@@ -28,9 +28,9 @@ export default async function ExpensesReportPage({ searchParams }: { searchParam
       {report.groups.length === 0 ? (
         <Empty text="No expenses posted in this period." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className={th}>Category</th>
                 <th className={`${th} text-right`}>{`${formatDate(p.from)} – ${formatDate(p.to)}`}</th>

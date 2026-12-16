@@ -16,7 +16,7 @@ export type MilestoneRow = {
   invoice?: { id: string; number: string; status: string } | null;
 };
 
-const cell = "rounded-md border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-50";
+const cell = "rounded-lg border border-slate-300 px-2 py-1.5 text-sm disabled:bg-slate-50";
 
 /** The usual split for a solar EPC contract; the team can change it per project. */
 const TYPICAL: MilestoneRow[] = [
@@ -51,7 +51,7 @@ export function MilestonesEditor({
     setRows(rows.map((row, j) => (j === i ? { ...row, ...patch } : row)));
 
   return (
-    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Milestones</h2>
         <p className={`text-sm tabular-nums ${total > 100 ? "text-red-700" : total === 100 ? "text-green-700" : "text-slate-600"}`}>
@@ -75,7 +75,7 @@ export function MilestonesEditor({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="py-2 pr-2">Milestone</th>
                 <th className="px-2 py-2">Billed</th>
@@ -152,7 +152,7 @@ export function MilestonesEditor({
                             type="submit"
                             disabled={billing || !canBill}
                             title={canBill ? undefined : "Choose the customer and contract value first"}
-                            className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
                           >
                             Raise invoice
                           </button>
@@ -190,14 +190,14 @@ export function MilestonesEditor({
           <button
             type="button"
             onClick={() => setRows([...rows, { name: "", trigger: "OTHER", percent: "", dueDate: "" }])}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             Add milestone
           </button>
           <button
             type="submit"
             disabled={pending || !dirty}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             {pending ? "Saving…" : "Save milestones"}
           </button>

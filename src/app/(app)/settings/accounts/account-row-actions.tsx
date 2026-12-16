@@ -23,7 +23,7 @@ export function AccountRowActions({ id, name, active }: { id: string; name: stri
             name="name"
             defaultValue={name}
             aria-label="New name"
-            className="w-56 rounded-md border border-slate-300 px-2 py-1 text-sm"
+            className="w-56 rounded-lg border border-slate-300 px-2 py-1 text-sm"
           />
           <button type="submit" disabled={renaming} className="text-sm font-medium text-brand-700">
             Save

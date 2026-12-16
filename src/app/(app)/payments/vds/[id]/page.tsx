@@ -38,13 +38,13 @@ export default async function VdsCertificatePage({ params }: { params: Promise<{
       </div>
 
       {certificate.voucher.reversedBy && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
           The payment was reversed by {certificate.voucher.reversedBy.number}. Tell the supplier this certificate is withdrawn.
         </p>
       )}
 
       {/* Mushak 6.6 layout. Confirm the final print format with the VAT consultant. */}
-      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+      <article className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="relative text-center">
           <CompanyLogo size={64} className="absolute left-0 top-0" />
           <p className="text-xs text-slate-500">Mushak-6.6 · মূসক-৬.৬</p>
@@ -53,13 +53,13 @@ export default async function VdsCertificatePage({ params }: { params: Promise<{
 
         <div className="grid gap-4 text-sm sm:grid-cols-2">
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Withholding entity</h2>
+            <h2 className="text-xs font-semibold text-slate-500">Withholding entity</h2>
             <p className="font-medium">{certificate.company.name}</p>
             <p className="whitespace-pre-line text-slate-700">{certificate.company.address}</p>
             <p>BIN: {certificate.company.bin ?? <span className="font-medium text-red-700">not set</span>}</p>
           </section>
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Supplier</h2>
+            <h2 className="text-xs font-semibold text-slate-500">Supplier</h2>
             <p className="font-medium">{certificate.supplier.name}</p>
             <p className="whitespace-pre-line text-slate-700">{certificate.supplier.address}</p>
             <p>BIN: {certificate.supplier.bin ?? "None"}</p>

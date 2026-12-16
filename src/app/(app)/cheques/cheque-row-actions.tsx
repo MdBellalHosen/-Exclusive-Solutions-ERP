@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { chequeStatusAction } from "./actions";
 
-const small = "rounded-md border border-slate-300 px-2 py-1 text-xs";
+const small = "rounded-lg border border-slate-300 px-2 py-1 text-xs";
 
 /** Clear, bounce or cancel a pending cheque. */
 export function ChequeRowActions({

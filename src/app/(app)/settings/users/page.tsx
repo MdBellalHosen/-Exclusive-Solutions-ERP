@@ -31,7 +31,7 @@ export default async function UsersPage() {
           return (
             <li
               key={user.id}
-              className={`rounded-lg border border-slate-200 bg-white p-5 ${user.active ? "" : "opacity-60"}`}
+              className={`rounded-xl border border-slate-200 bg-white p-5 ${user.active ? "" : "opacity-60"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>

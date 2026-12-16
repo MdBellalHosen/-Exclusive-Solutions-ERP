@@ -35,12 +35,12 @@ export default async function GeneralLedgerPage({ searchParams }: { searchParams
       values={{ account: p.accountId, from: p.from, to: p.to, project: p.projectId, party: p.partyId }}
       exportQuery={ledger ? queryString("general-ledger", { account: p.accountId, from: p.from, to: p.to, project: p.projectId, party: p.partyId }) : undefined}
     >
-      {problem && <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{problem}</p>}
+      {problem && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{problem}</p>}
       {!ledger && !problem && <Empty text="Choose an account to see its entries." />}
       {ledger && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[960px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className={th}>Date</th>
                 <th className={th}>Voucher</th>

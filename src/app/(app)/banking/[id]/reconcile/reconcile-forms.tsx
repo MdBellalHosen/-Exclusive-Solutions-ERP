@@ -3,8 +3,8 @@
 import { useActionState, useState } from "react";
 import { reconcileAction } from "./actions";
 
-const button = "rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-60";
-const small = "rounded-md border border-slate-300 px-2 py-1 text-xs";
+const button = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-60";
+const small = "rounded-lg border border-slate-300 px-2 py-1 text-xs";
 
 function Feedback({ state }: { state: { error?: string; message?: string } | undefined }) {
   if (state?.error) return <p role="alert" className="text-sm text-red-700">{state.error}</p>;
@@ -16,19 +16,19 @@ export function ImportStatementForm({ accountId }: { accountId: string }) {
   const [state, formAction, pending] = useActionState(reconcileAction, undefined);
   const [paste, setPaste] = useState(false);
   return (
-    <form action={formAction} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 print:hidden">
+    <form action={formAction} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 print:hidden">
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="intent" value="import" />
       <div className="flex flex-wrap items-end gap-3">
         {paste ? (
-          <textarea name="csv" rows={4} placeholder="Paste the statement rows, with the heading row" className="min-w-80 flex-1 rounded-md border border-slate-300 p-2 font-mono text-xs" />
+          <textarea name="csv" rows={4} placeholder="Paste the statement rows, with the heading row" className="min-w-80 flex-1 rounded-lg border border-slate-300 p-2 font-mono text-xs" />
         ) : (
           <label className="text-sm font-medium text-slate-700">
             Bank statement (CSV)
             <input type="file" name="file" accept=".csv,text/csv" className="mt-1 block text-sm" />
           </label>
         )}
-        <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
+        <button type="submit" disabled={pending} className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60">
           {pending ? "Importing…" : "Import and match"}
         </button>
         <button type="button" onClick={() => setPaste(!paste)} className="text-sm text-slate-600 underline">
@@ -118,7 +118,7 @@ export function CompleteForm({ accountId, statementDate, statementBalance, ready
       <input type="hidden" name="intent" value="complete" />
       <input type="hidden" name="statementDate" value={statementDate} />
       <input type="hidden" name="statementBalance" value={statementBalance} />
-      <button type="submit" disabled={pending || !ready} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+      <button type="submit" disabled={pending || !ready} className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">
         Complete reconciliation
       </button>
       {!ready && <p className="text-xs text-slate-500">Match or book every bank line and clear the difference first.</p>}

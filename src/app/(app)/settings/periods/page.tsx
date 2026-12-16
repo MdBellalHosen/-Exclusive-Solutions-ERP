@@ -50,7 +50,7 @@ export default async function PeriodsPage() {
       </header>
 
       {years.map((year) => (
-        <section key={year.id} className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <section key={year.id} className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold">
             Fiscal year {year.label}{" "}
             <span className="font-normal text-slate-500">
@@ -58,7 +58,7 @@ export default async function PeriodsPage() {
             </span>
           </h2>
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Month</th>
                 <th className="px-4 py-2">Status</th>
@@ -78,7 +78,7 @@ export default async function PeriodsPage() {
                     <td className="px-4 py-2 font-medium">{period.label}</td>
                     <td className="px-4 py-2">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-current/20 ${
                           locked ? "bg-slate-800 text-white" : "bg-green-100 text-green-800"
                         }`}
                       >

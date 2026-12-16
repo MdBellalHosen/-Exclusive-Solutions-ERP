@@ -43,6 +43,7 @@ Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR an
 | --- | --- |
 | App (UI + API) | Next.js (App Router), TypeScript |
 | UI | Tailwind CSS, shadcn/ui, TanStack Table |
+| Look | White pages in the logo's colours: navy `#003275` for actions and headings, leaf green `#2b9701` for posted and money in, sun `#feab02` for what needs attention (set in `src/app/globals.css`); IBM Plex Sans for text and figures, Montserrat for page titles |
 | Database | PostgreSQL 16 |
 | ORM | Prisma |
 | Auth | Better Auth with roles and 2FA |

@@ -56,7 +56,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {canEdit && customer.active && (
             <Link
               href={`/invoices/new?customer=${customer.id}`}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
             >
               New invoice
             </Link>
@@ -64,7 +64,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           {canPost && (
             <Link
               href={`/receipts/new?customer=${customer.id}`}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Record receipt
             </Link>
@@ -82,7 +82,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           { label: "Retention held", value: balances.retention, note: "Due after the defect liability period" },
           { label: "Advances and credits", value: balances.advances, note: "Paid ahead, or credited after payment" },
         ].map((card) => (
-          <div key={card.label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-4">
             <p className="text-sm text-slate-600">{card.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{formatTaka(card.value)}</p>
             <p className="text-xs text-slate-500">{card.note}</p>
@@ -91,10 +91,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       </section>
 
       {open.length > 0 && (
-        <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <h2 className="border-b border-slate-200 px-4 py-2 text-sm font-semibold">Open invoices</h2>
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs">
               <tr>
                 <th className="px-4 py-2">Invoice</th>
                 <th className="px-4 py-2">Date</th>

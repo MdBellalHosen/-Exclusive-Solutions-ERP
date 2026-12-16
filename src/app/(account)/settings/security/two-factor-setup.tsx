@@ -8,9 +8,9 @@ import { authClient } from "@/lib/auth-client";
 type Enrollment = { totpURI: string; backupCodes: string[] };
 
 const inputClass =
-  "mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600";
+  "mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
 const buttonClass =
-  "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
+  "rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
 
 export function TwoFactorSetup({ enabled, required }: { enabled: boolean; required: boolean }) {
   const router = useRouter();
@@ -64,14 +64,14 @@ export function TwoFactorSetup({ enabled, required }: { enabled: boolean; requir
   }
 
   const errorBox = error && (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
       {error}
     </p>
   );
 
   if (enabled) {
     return (
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
         <p className="text-sm font-medium text-green-700">Two-factor authentication is on.</p>
         {required ? (
           <p className="text-sm text-slate-600">Your role requires it, so it cannot be turned off.</p>
@@ -93,7 +93,7 @@ export function TwoFactorSetup({ enabled, required }: { enabled: boolean; requir
 
   if (!enrollment) {
     return (
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
         <form onSubmit={start} className="space-y-3">
           <label htmlFor="password" className="block text-sm font-medium text-slate-700">
             Confirm your password to begin
@@ -116,7 +116,7 @@ export function TwoFactorSetup({ enabled, required }: { enabled: boolean; requir
   }
 
   return (
-    <section className="space-y-6 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
       <div>
         <h2 className="text-base font-semibold">1. Scan this code with your authenticator app</h2>
         <div className="mt-3 inline-block rounded-md border border-slate-200 bg-white p-3">

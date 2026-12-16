@@ -3,15 +3,15 @@
 import { useActionState, useState } from "react";
 import { openingAdvanceAction, openingBillAction, openingInvoiceAction, removeOpeningAction, type OpeningActionState } from "./actions";
 
-const field = "mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+const field = "mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const label = "text-sm font-medium text-slate-700";
-const button = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
+const button = "rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60";
 
 type Option = { id: string; label: string };
 
 function Feedback({ state }: { state: OpeningActionState }) {
-  if (state?.error) return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
-  if (state?.message) return <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>;
+  if (state?.error) return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>;
+  if (state?.message) return <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{state.message}</p>;
   return null;
 }
 
@@ -33,7 +33,7 @@ function Select({ name, options, placeholder, required = true, onChange }: { nam
 export function OpeningInvoiceForm({ goLiveDate, customers, projects }: { goLiveDate: string; customers: Option[]; projects: Option[] }) {
   const [state, action, pending] = useActionState(openingInvoiceAction, undefined);
   return (
-    <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Add an unpaid customer invoice</h2>
       <input type="hidden" name="goLiveDate" value={goLiveDate} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -87,7 +87,7 @@ export function OpeningBillForm({
   const [supplierId, setSupplierId] = useState("");
   const currency = suppliers.find((s) => s.id === supplierId)?.currency ?? "BDT";
   return (
-    <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Add an unpaid supplier bill</h2>
       <input type="hidden" name="goLiveDate" value={goLiveDate} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -153,7 +153,7 @@ export function OpeningAdvanceForm({
   const [state, action, pending] = useActionState(openingAdvanceAction, undefined);
   const [kind, setKind] = useState<keyof typeof ADVANCE_TEXT>("CUSTOMER");
   return (
-    <form action={action} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={action} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold">Add an advance</h2>
       <input type="hidden" name="goLiveDate" value={goLiveDate} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

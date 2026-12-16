@@ -77,7 +77,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       </div>
 
       {!posted && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {invoice.status === "DRAFT"
             ? "Draft: not a tax invoice until it is posted."
             : "Cancelled: this invoice was never posted."}
@@ -85,7 +85,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       )}
 
       {/* Mushak 6.3 tax invoice layout. Confirm the final print format with the VAT consultant. */}
-      <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
+      <article className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="relative text-center">
           <CompanyLogo size={64} className="absolute left-0 top-0" />
           <p className="text-xs text-slate-500">Mushak-6.3 · মূসক-৬.৩</p>
@@ -94,7 +94,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
         <div className="grid gap-4 text-sm sm:grid-cols-2">
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Seller</h2>
+            <h2 className="text-xs font-semibold text-slate-500">Seller</h2>
             <p className="font-medium">{invoice.company.name}</p>
             <p className="whitespace-pre-line text-slate-700">{invoice.company.address}</p>
             <p>
@@ -102,7 +102,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </p>
           </section>
           <section>
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Buyer</h2>
+            <h2 className="text-xs font-semibold text-slate-500">Buyer</h2>
             <p className="font-medium">{invoice.customer.name}</p>
             <p className="whitespace-pre-line text-slate-700">{invoice.customer.address}</p>
             <p>BIN: {invoice.customer.bin ?? "None"}</p>
@@ -239,7 +239,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       </article>
 
       {(invoice.creditNotes.length > 0 || (posted && can(user.roles, "documents.draft"))) && (
-        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+        <section className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Credit notes</h2>
             {posted && can(user.roles, "documents.draft") && (
@@ -276,7 +276,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       )}
 
       {canRepeat && (
-        <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+        <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm print:hidden">
           <summary className="cursor-pointer font-semibold">Bill this on a schedule (O&amp;M, maintenance, consultancy)</summary>
           <p className="mt-2 text-slate-600">
             The same customer and lines are billed every month, quarter, half year or year. Each time, a draft invoice is made with the

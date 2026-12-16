@@ -5,19 +5,19 @@ import { useActionState } from "react";
 import { billStatusAction } from "../actions";
 
 const secondary =
-  "rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60";
+  "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60";
 
 export function BillActions({ id, canEdit, canPost }: { id: string; canEdit: boolean; canPost: boolean }) {
   const [state, formAction, pending] = useActionState(billStatusAction, undefined);
   return (
     <section className="space-y-3 print:hidden">
       {state?.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
         </p>
       )}
       {state?.message && (
-        <p role="status" className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-800">
+        <p role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
           {state.message}
         </p>
       )}
@@ -34,7 +34,7 @@ export function BillActions({ id, canEdit, canPost }: { id: string; canEdit: boo
                 e.preventDefault();
               }
             }}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
           >
             Post bill
           </button>

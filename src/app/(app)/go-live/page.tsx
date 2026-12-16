@@ -29,7 +29,7 @@ export default async function GoLivePage() {
             can be switched off.
           </p>
         </div>
-        <Link href="/go-live/compare" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+        <Link href="/go-live/compare" className="rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
           Compare with the old books
         </Link>
       </header>
@@ -39,7 +39,7 @@ export default async function GoLivePage() {
         {checklist.date && <p className="text-sm text-slate-600">Go-live date {formatDate(checklist.date)}</p>}
       </section>
 
-      <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
         {checklist.items.map((item) => (
           <li key={item.key} className="flex items-start gap-3 px-4 py-3">
             <span
@@ -65,7 +65,7 @@ export default async function GoLivePage() {
       </ol>
 
       {can(user.roles, "documents.post") && (
-        <section id="sign-off" className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+        <section id="sign-off" className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="text-lg font-semibold">Sign off</h2>
           <p className="text-sm text-slate-600">
             {checklist.readyToSign
@@ -91,7 +91,7 @@ export default async function GoLivePage() {
         {checks.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-500">None yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white text-sm">
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
             {checks.map((check) => (
               <li key={check.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
                 <Link href={`/go-live/checks/${check.id}`} className="text-brand-700 hover:underline">
