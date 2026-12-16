@@ -8,15 +8,15 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
   const roleLabel = user.roles.map((role) => ROLE_LABELS[role]).join(", ") || "No role yet";
 
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="flex min-h-screen bg-canvas print:bg-white">
       <Sidebar userName={user.name} roleLabel={roleLabel} roles={user.roles} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur md:hidden print:hidden">
+        <header className="brand-panel sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 shadow-lg shadow-brand-900/20 md:hidden print:hidden">
           <div className="flex min-w-0 items-center gap-3">
-            <CompanyLogo size={36} className="ring-1 ring-slate-200" />
+            <CompanyLogo size={36} className="ring-2 ring-white/20" />
             <div className="min-w-0 leading-tight">
-              <p className="font-display text-sm font-bold text-brand-800">Exclusive Solutions</p>
-              <p className="truncate text-xs text-slate-500">
+              <p className="font-display text-sm font-bold text-white">Exclusive Solutions</p>
+              <p className="truncate text-xs text-brand-200">
                 {user.name} · {roleLabel}
               </p>
             </div>

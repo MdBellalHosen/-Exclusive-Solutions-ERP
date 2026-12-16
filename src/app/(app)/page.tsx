@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, FolderKanban, Landmark, TrendingUp, TriangleAlert, Wallet, type LucideIcon } from "lucide-react";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -13,7 +14,8 @@ import { reminders } from "@/modules/reports/reminders";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const card = "rounded-xl border border-slate-200 bg-white p-5";
+const card = "rounded-2xl border border-slate-200/80 bg-white p-5";
+const stat = `${card} group transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift`;
 const KIND_LABELS: Record<string, string> = { CASH: "Cash", BANK: "Bank", WALLET: "Wallet" };
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
@@ -29,10 +31,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           Your role does not have access to that page. Ask an Admin if you need it.
         </p>
       )}
-      <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Figures as on {formatDate(today)}, for {user.name}.
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-green-700">Welcome back, {user.name.split(" ")[0]}</p>
+          <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Dashboard</h1>
+        </div>
+        <p className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm text-slate-600 shadow-card">
+          <CalendarDays aria-hidden="true" className="size-4 text-brand-500" />
+          Figures as on {formatDate(today)}
         </p>
       </header>
       {books ? <BooksDashboard today={today} user={user} /> : <FieldDashboard userId={user.id} roles={user.roles} today={today} />}
@@ -46,8 +52,13 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
   return (
     <>
       {attention.length > 0 && (
-        <section aria-label="Needs attention" className="rounded-xl border border-amber-200 border-l-4 border-l-amber-400 bg-amber-50/70 px-5 py-4">
-          <h2 className="text-sm font-semibold text-amber-900">Needs attention</h2>
+        <section aria-label="Needs attention" className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white px-5 py-4">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+            <span className="grid size-7 place-items-center rounded-lg bg-amber-400/20 text-amber-600">
+              <TriangleAlert aria-hidden="true" className="size-4" />
+            </span>
+            Needs attention
+          </h2>
           <ul className="mt-2 grid gap-x-8 gap-y-1.5 text-sm md:grid-cols-2">
             {attention.map((r) => (
               <li key={r.key} className="flex items-start gap-2">
@@ -61,30 +72,43 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
         </section>
       )}
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href="/banking" className="rounded-xl bg-brand-600 p-5 text-white shadow-sm shadow-brand-900/20 hover:bg-brand-700">
-          <p className="text-sm font-medium text-brand-100">Cash, bank and wallets</p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.money.total)}</p>
-          <p className="mt-1 text-xs text-brand-200">Balances today, all accounts</p>
+        <Link href="/banking" className="brand-panel group relative overflow-hidden rounded-2xl p-5 text-white shadow-lift transition hover:-translate-y-0.5">
+          <span aria-hidden="true" className="pointer-events-none absolute -top-10 -right-10 size-32 rounded-full bg-amber-400/25 blur-2xl" />
+          <span className="relative flex items-center justify-between">
+            <span className="text-sm font-medium text-brand-100">Cash, bank and wallets</span>
+            <IconChip icon={Wallet} className="bg-white/15 text-amber-300" />
+          </span>
+          <p className="relative mt-3 text-2xl font-semibold tabular-nums sm:text-[1.7rem]">{formatTaka(d.money.total)}</p>
+          <p className="relative mt-1 text-xs text-brand-200">Balances today, all accounts</p>
         </Link>
-        <Link href="/receivables" className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
-          <p className="text-sm font-medium text-slate-600">Receivables due</p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.receivables.dueSoon)}</p>
+        <Link href="/receivables" className={stat}>
+          <span className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-600">Receivables due</span>
+            <IconChip icon={ArrowDownLeft} className="bg-green-50 text-green-600" />
+          </span>
+          <p className="mt-3 text-2xl font-semibold text-brand-800 tabular-nums sm:text-[1.7rem]">{formatTaka(d.receivables.dueSoon)}</p>
           <p className="mt-1 text-xs text-slate-500">
             Next 7 days
             {toPaisa(d.receivables.overdue) > 0n && <span className="text-amber-700">, plus {formatTaka(d.receivables.overdue)} overdue</span>}
           </p>
         </Link>
-        <Link href="/payables" className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
-          <p className="text-sm font-medium text-slate-600">Payables due</p>
-          <p className="mt-2 text-2xl font-semibold tabular-nums">{formatTaka(d.payables.dueSoon)}</p>
+        <Link href="/payables" className={stat}>
+          <span className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-600">Payables due</span>
+            <IconChip icon={ArrowUpRight} className="bg-amber-50 text-amber-500" />
+          </span>
+          <p className="mt-3 text-2xl font-semibold text-brand-800 tabular-nums sm:text-[1.7rem]">{formatTaka(d.payables.dueSoon)}</p>
           <p className="mt-1 text-xs text-slate-500">
             Next 7 days
             {toPaisa(d.payables.overdue) > 0n && <span className="text-amber-700">, plus {formatTaka(d.payables.overdue)} overdue</span>}
           </p>
         </Link>
-        <Link href={`/reports/profit-and-loss?from=${d.month.from}&to=${d.month.to}`} className={`${card} hover:border-brand-300 hover:bg-brand-50/40`}>
-          <p className="text-sm font-medium text-slate-600">This month</p>
-          <p className={`mt-2 text-2xl font-semibold tabular-nums ${net < 0n ? "text-red-700" : ""}`}>{formatTaka(d.month.net)}</p>
+        <Link href={`/reports/profit-and-loss?from=${d.month.from}&to=${d.month.to}`} className={stat}>
+          <span className="flex items-center justify-between">
+            <span className="text-sm font-medium text-slate-600">This month</span>
+            <IconChip icon={TrendingUp} className="bg-brand-50 text-brand-500" />
+          </span>
+          <p className={`mt-3 text-2xl font-semibold tabular-nums sm:text-[1.7rem] ${net < 0n ? "text-red-700" : "text-brand-800"}`}>{formatTaka(d.month.net)}</p>
           <p className="mt-1 text-xs text-slate-500">
             {formatTaka(d.month.income)} income less {formatTaka(d.month.expenses)} expenses
           </p>
@@ -99,11 +123,11 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={card}>
-          <h2 className="text-sm font-semibold">Balances today</h2>
+          <SectionTitle icon={Landmark}>Balances today</SectionTitle>
           {d.money.accounts.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">No cash, bank or wallet accounts.</p>
+            <p className="mt-3 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No cash, bank or wallet accounts.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
               {d.money.accounts.map((m) => (
                 <li key={m.id} className="flex justify-between py-2">
                   <Link href={`/banking/${m.id}`} className="hover:underline">
@@ -117,16 +141,16 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
         </section>
 
         <section className={card}>
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">Running projects with the lowest margin</h2>
-            <Link href="/projects" className="text-xs text-brand-700 hover:underline">
+          <div className="flex items-center justify-between gap-3">
+            <SectionTitle icon={FolderKanban}>Running projects with the lowest margin</SectionTitle>
+            <Link href="/projects" className="shrink-0 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100">
               All projects
             </Link>
           </div>
           {d.lowestMargin.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">No running project has income or costs yet.</p>
+            <p className="mt-3 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No running project has income or costs yet.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
               {d.lowestMargin.map((p) => (
                 <li key={p.id} className="flex justify-between gap-3 py-2">
                   <Link href={`/projects/${p.id}`} className="min-w-0 truncate hover:underline">
@@ -141,26 +165,26 @@ async function BooksDashboard({ today, user }: { today: string; user: { id: stri
           )}
         </section>
 
-        <DueList title="Customers to collect from" href="/receivables" items={d.receivables.items} link={(id) => `/invoices/${id}`} empty="Nothing due from customers this week." />
-        <DueList title="Suppliers to pay" href="/payables" items={d.payables.items} link={(id) => `/bills/${id}`} empty="Nothing due to suppliers this week." />
+        <DueList icon={ArrowDownLeft} tone="text-green-600 bg-green-50" title="Customers to collect from" href="/receivables" items={d.receivables.items} link={(id) => `/invoices/${id}`} empty="Nothing due from customers this week." />
+        <DueList icon={ArrowUpRight} tone="text-amber-500 bg-amber-50" title="Suppliers to pay" href="/payables" items={d.payables.items} link={(id) => `/bills/${id}`} empty="Nothing due to suppliers this week." />
       </div>
     </>
   );
 }
 
-function DueList({ title, href, items, link, empty }: { title: string; href: string; items: DueItem[]; link: (id: string) => string; empty: string }) {
+function DueList({ icon, tone, title, href, items, link, empty }: { icon: LucideIcon; tone: string; title: string; href: string; items: DueItem[]; link: (id: string) => string; empty: string }) {
   return (
     <section className={card}>
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <Link href={href} className="text-xs text-brand-700 hover:underline">
+      <div className="flex items-center justify-between gap-3">
+        <SectionTitle icon={icon} tone={tone}>{title}</SectionTitle>
+        <Link href={href} className="shrink-0 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100">
           Aging
         </Link>
       </div>
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">{empty}</p>
+        <p className="mt-3 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{empty}</p>
       ) : (
-        <ul className="mt-2 divide-y divide-slate-100 text-sm">
+        <ul className="mt-3 divide-y divide-slate-100 text-sm">
           {items.slice(0, 8).map((item) => (
             <li key={item.id} className="flex justify-between gap-3 py-2">
               <span className="min-w-0 truncate">
@@ -195,7 +219,7 @@ async function FieldDashboard({ userId, roles, today }: { userId: string; roles:
     <div className="grid gap-4 lg:grid-cols-2">
       {can(roles, "expenses.submit") && (
         <section className={card}>
-          <h2 className="text-sm font-semibold">Expenses</h2>
+          <SectionTitle icon={Wallet}>Expenses</SectionTitle>
           <p className="mt-2 text-sm text-slate-600">
             {waiting > 0 ? `${waiting} of your claims ${waiting === 1 ? "is" : "are"} waiting for approval.` : "None of your claims is waiting."}
           </p>
@@ -211,11 +235,11 @@ async function FieldDashboard({ userId, roles, today }: { userId: string; roles:
       )}
       {own && (
         <section className={card}>
-          <h2 className="text-sm font-semibold">Your running projects</h2>
+          <SectionTitle icon={FolderKanban}>Your running projects</SectionTitle>
           {projects.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">No running projects.</p>
+            <p className="mt-3 rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">No running projects.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
               {projects.map((p) => (
                 <li key={p.id} className="flex justify-between gap-3 py-2">
                   <Link href={`/projects/${p.id}`} className="min-w-0 truncate hover:underline">
@@ -231,5 +255,25 @@ async function FieldDashboard({ userId, roles, today }: { userId: string; roles:
         </section>
       )}
     </div>
+  );
+}
+
+/** A rounded tile holding an icon, in one of the logo's colours. */
+function IconChip({ icon: Icon, className }: { icon: LucideIcon; className: string }) {
+  return (
+    <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${className}`}>
+      <Icon aria-hidden="true" className="size-4.5" strokeWidth={2} />
+    </span>
+  );
+}
+
+function SectionTitle({ icon: Icon, tone = "text-brand-500 bg-brand-50", children }: { icon: LucideIcon; tone?: string; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2.5 text-sm font-semibold">
+      <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${tone}`}>
+        <Icon aria-hidden="true" className="size-4" />
+      </span>
+      {children}
+    </h2>
   );
 }

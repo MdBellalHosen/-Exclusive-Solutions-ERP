@@ -45,6 +45,12 @@
   --color-amber-800: #823f00;
   --color-amber-900: #5e2e00;
 
+  /* The page behind the cards: a whisper of the logo's navy, so white cards stand out. */
+  --color-canvas: #f3f6fb;
+
+  --shadow-card: 0 1px 2px rgb(0 34 84 / 0.04), 0 4px 16px -6px rgb(0 34 84 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(0 34 84 / 0.05), 0 14px 32px -12px rgb(0 34 84 / 0.22);
+
   /* IBM Plex Sans for the work (clear figures for amounts); Montserrat, close to the
      logo's wordmark, for page titles. Bangla falls back to Noto Sans Bengali. */
   --font-sans: var(--font-plex), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
@@ -114,6 +120,13 @@
     background-color: #f7f9fc;
   }
 
+  /* Primary buttons in the logo's navy get a soft depth, so they read as buttons at a glance. */
+  button.bg-brand-600,
+  a.bg-brand-600 {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent);
+    box-shadow: 0 1px 2px rgb(0 34 84 / 0.2), 0 4px 12px -4px rgb(0 50 117 / 0.35);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -130,5 +143,34 @@
     tbody tr:hover {
       background-color: transparent;
     }
+  }
+}
+
+/* The navy of the logo's ring, warmed at the top by its sun and at the foot by its leaf. */
+.brand-panel {
+  background:
+    radial-gradient(60% 22% at 12% -4%, rgb(254 171 2 / 0.16), transparent 70%),
+    radial-gradient(70% 20% at 100% 104%, rgb(43 151 1 / 0.18), transparent 70%),
+    linear-gradient(180deg, var(--color-brand-700) 0%, var(--color-brand-800) 45%, var(--color-brand-900) 100%);
+}
+
+/* A slim scrollbar that sits quietly on the navy sidebar. */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+/* Cards: the white panels most pages are built from lift gently off the canvas. */
+main :is(div, section, article, form, a, details).rounded-lg.border.bg-white,
+main :is(div, section, article, form, a, details).rounded-xl.border.bg-white,
+main :is(div, section, article, form, a, details).rounded-2xl.border.bg-white {
+  box-shadow: var(--shadow-card);
+}
+
+@media print {
+  main :is(div, section, article, form, a, details).rounded-lg.border.bg-white,
+  main :is(div, section, article, form, a, details).rounded-xl.border.bg-white,
+  main :is(div, section, article, form, a, details).rounded-2xl.border.bg-white {
+    box-shadow: none;
   }
 }
