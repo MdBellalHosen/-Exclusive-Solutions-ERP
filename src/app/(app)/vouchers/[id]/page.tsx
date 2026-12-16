@@ -6,13 +6,16 @@ import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { toBusinessDate } from "@/lib/fiscal-year";
+import { firstOnOrAfter } from "@/lib/recurring";
 import { VOUCHER_TYPE_LABELS } from "@/lib/labels";
 import { amountInWords, formatTaka } from "@/lib/money";
 import { can, canPostVoucher, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { cashWarnings } from "@/modules/banking/books";
+import { listAttachments } from "@/modules/expenses/attachments";
 import { getVoucher } from "@/modules/ledger/queries";
 import { VoucherActions } from "./voucher-actions";
+import { AttachForm, RepeatForm } from "./voucher-extras";
 
 export const metadata: Metadata = { title: "Voucher" };
 
@@ -42,6 +45,9 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
       })
     : null;
   const negativeCash = await cashWarnings(prisma, voucher.id);
+  const files = await listAttachments(prisma, DEFAULT_COMPANY_ID, "voucher", voucher.id);
+  const manual = ["PAYMENT", "RECEIPT", "JOURNAL", "CONTRA"].includes(voucher.type);
+  const voucherDay = Number(fromDbDate(voucher.date).slice(8, 10));
 
   return (
     <div className="space-y-6">
@@ -197,6 +203,45 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         <p className="border-t border-slate-400 pt-2">Checked by</p>
         <p className="border-t border-slate-400 pt-2">Approved by</p>
       </div>
+
+      <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+        <h2 className="font-semibold">Attachments</h2>
+        {files.length === 0 ? (
+          <p className="text-slate-500">None yet.</p>
+        ) : (
+          <ul className="space-y-1">
+            {files.map((f) => (
+              <li key={f.id}>
+                <a href={`/attachments/${f.id}`} target="_blank" rel="noreferrer" className="text-brand-700 underline">
+                  {f.fileName}
+                </a>{" "}
+                <span className="text-xs text-slate-500">{Math.ceil(f.sizeBytes / 1024)} KB</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {can(user.roles, "attachments.upload") && <AttachForm voucherId={voucher.id} />}
+      </section>
+
+      {manual && voucher.status !== "CANCELLED" && can(user.roles, "documents.draft") && (
+        <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <summary className="cursor-pointer font-semibold">Repeat this voucher every month</summary>
+          <p className="mt-2 text-slate-600">
+            For rent, salaries, depreciation and the like. Each month a draft copy is made on the chosen day, to check and post as usual.{" "}
+            <Link href="/vouchers/recurring" className="underline">
+              See all recurring vouchers
+            </Link>
+          </p>
+          <div className="mt-3">
+            <RepeatForm
+              voucherId={voucher.id}
+              name={(voucher.narration ?? "").slice(0, 80)}
+              day={voucherDay}
+              start={firstOnOrAfter(toBusinessDate(), voucherDay)}
+            />
+          </div>
+        </details>
+      )}
 
       <VoucherActions
         id={voucher.id}

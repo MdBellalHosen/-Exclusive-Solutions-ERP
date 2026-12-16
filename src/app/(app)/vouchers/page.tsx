@@ -46,14 +46,19 @@ export default async function VouchersPage({
             Payments, receipts, journals and contras. Posted vouchers are final; mistakes are reversed.
           </p>
         </div>
-        {can(user.roles, "documents.draft") && (
-          <Link
-            href="/vouchers/new"
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-          >
-            New voucher
+        <div className="flex items-center gap-3">
+          <Link href="/vouchers/recurring" className="text-sm text-brand-700 hover:underline">
+            Recurring vouchers
           </Link>
-        )}
+          {can(user.roles, "documents.draft") && (
+            <Link
+              href="/vouchers/new"
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            >
+              New voucher
+            </Link>
+          )}
+        </div>
       </header>
 
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">

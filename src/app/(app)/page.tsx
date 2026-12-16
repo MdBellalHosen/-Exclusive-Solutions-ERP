@@ -9,6 +9,7 @@ import { can, canViewVouchers, projectAccess, type RoleName } from "@/lib/permis
 import { requireUser } from "@/lib/session";
 import { runningProjects } from "@/modules/projects/costing";
 import { dashboard, type DueItem } from "@/modules/reports/dashboard";
+import { reminders } from "@/modules/reports/reminders";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -34,16 +35,30 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {user.name} · {formatDate(today)}
         </p>
       </header>
-      {books ? <BooksDashboard today={today} /> : <FieldDashboard userId={user.id} roles={user.roles} today={today} />}
+      {books ? <BooksDashboard today={today} user={user} /> : <FieldDashboard userId={user.id} roles={user.roles} today={today} />}
     </div>
   );
 }
 
-async function BooksDashboard({ today }: { today: string }) {
-  const d = await dashboard(prisma, DEFAULT_COMPANY_ID, today);
+async function BooksDashboard({ today, user }: { today: string; user: { id: string; roles: RoleName[] } }) {
+  const [d, attention] = await Promise.all([dashboard(prisma, DEFAULT_COMPANY_ID, today), reminders(prisma, DEFAULT_COMPANY_ID, today, user)]);
   const net = toPaisa(d.month.net);
   return (
     <>
+      {attention.length > 0 && (
+        <section aria-label="Needs attention" className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <h2 className="text-sm font-semibold text-amber-900">Needs attention</h2>
+          <ul className="mt-2 space-y-1 text-sm">
+            {attention.map((r) => (
+              <li key={r.key}>
+                <Link href={r.href} className={`hover:underline ${r.urgent ? "font-medium text-red-700" : "text-slate-800"}`}>
+                  {r.text} →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link href="/banking" className={`${card} hover:border-brand-300`}>
           <p className="text-sm font-medium text-slate-600">Cash, bank and wallets</p>
