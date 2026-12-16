@@ -2,12 +2,14 @@ import { timingSafeEqual } from "node:crypto";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { toBusinessDate } from "@/lib/fiscal-year";
 import { checkBooks } from "@/modules/ledger/integrity";
+import { generateDueVouchers } from "@/modules/ledger/recurring";
 
 /**
  * Nightly books health check (PRD "Correctness"). Vercel Cron calls it with
  * `Authorization: Bearer $CRON_SECRET`; on a VPS, cron can call it with curl.
- * Emails every active Admin when something is wrong.
+ * Emails every active Admin when something is wrong. Also makes the recurring vouchers' drafts that are due.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -17,6 +19,7 @@ export async function GET(request: Request) {
     return new Response("Not allowed.", { status: 401 });
   }
 
+  const recurring = await generateDueVouchers(prisma, DEFAULT_COMPANY_ID, toBusinessDate());
   const result = await checkBooks(prisma, DEFAULT_COMPANY_ID);
   let email = null;
   if (!result.healthy) {
@@ -37,5 +40,11 @@ export async function GET(request: Request) {
       ].join("\n"),
     });
   }
-  return Response.json({ healthy: result.healthy, problems: result.problems.length, vouchers: result.vouchers, email });
+  return Response.json({
+    healthy: result.healthy,
+    problems: result.problems.length,
+    vouchers: result.vouchers,
+    email,
+    recurring: { created: recurring.created.length, failed: recurring.failed },
+  });
 }

@@ -12,6 +12,8 @@ Every night the app checks three things:
 
 If anything is wrong, every active Admin gets an email. The same check runs whenever someone opens **Settings → Books health** (Admins and Auditors).
 
+The same nightly run also makes the drafts for recurring vouchers that fell due (rent, depreciation and so on). Each draft is made as the person who set the voucher up and waits under **Vouchers → Drafts** to be checked and posted; nothing posts by itself. Anyone who drafts vouchers can also make them straight away from **Vouchers → Recurring vouchers**.
+
 | Setting | Where | Value |
 | --- | --- | --- |
 | `CRON_SECRET` | Vercel or server environment | A long random string. Vercel sends it with its scheduled call. |

@@ -21,7 +21,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Banks, cheques, expenses | 8 | Done |
 | Projects, tax books, reports | 9–10 | Done |
 | Testing, opening balances | 11–12 | Done: opening balances, imports, go-live checklist and comparison with the old books; testing with the accounts team next |
-| Go-live and parallel run | 13–16 | Not started |
+| Go-live and parallel run | 13–16 | Ready to start: audit trail, nightly books check and backups, rate limits, recurring vouchers, attachments and reminders are in; go-live date and parallel run with the accounts team next |
 
 Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR and payroll (Phase 4).
 
@@ -77,7 +77,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 
 | Screen | Who | What it does |
 | --- | --- | --- |
-| Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print |
+| Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print; attach receipts and scans to any voucher; repeat a voucher every month (rent, depreciation), which makes a draft on its day, nightly or on demand, to check and post as usual |
 | Chart of accounts | Everyone who works with the books; Admins change it | Account tree with balances; add, rename, deactivate |
 | Audit trail and books health | Admins and Auditors | Every change with who, when and the values before and after; a check that the books balance, run on demand and nightly with an email to Admins if not |
 | Go-live | Everyone who works with the books; Accountants and Admins sign off | A checklist worked out from the data (company details, users with two-step sign-in, banks, opening balances, 3900 at zero, VAT rate, earlier months locked, opening trial balance agreeing with the old books); compare the old trial balance, customer or supplier balances from a CSV, at go-live or any month end of the parallel run; the accounts team's sign-off |
@@ -98,7 +98,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Expenses | Everyone submits their own; project managers approve for their projects, then Accountants; Admins above ৳50,000 | Quick entry on a phone with a receipt photo; approval posts the expense to the project and settles the employee's advance, or pays it from cash, bank or bKash |
 | Employees | Assistants and up add staff and give or take back petty cash and advances; Auditors read | Who holds how much of the company's money (1230 Staff advances), who is owed for spending their own, and each person's advance account |
 | VAT & tax | Everyone who works with the books | Mushak 9.1 figures for each month (supplies, purchases, adjustments and net payable VAT); sales book (Mushak 6.2) and purchase book (Mushak 6.1) from posted documents; VDS and income tax registers with what is left to deposit and claim; download for Excel or print to PDF |
-| Dashboard | Everyone; figures for those who work with the books | Cash, bank and wallet balances today; receivables and payables due in the next 7 days and overdue; this month's income against expenses; the five running projects with the lowest margin. Project managers see their own projects and expense claims |
+| Dashboard | Everyone; figures for those who work with the books | Needs attention: vouchers and expense claims waiting for approval, recurring vouchers due, cheques due this week, retention due for release, the VAT return before the 15th and months to lock. Cash, bank and wallet balances today; receivables and payables due in the next 7 days and overdue; this month's income against expenses; the five running projects with the lowest margin. Project managers see their own projects and expense claims |
 | Reports | Everyone who works with the books | Profit and loss (by project, against the period before), balance sheet, cash flow statement, trial balance, general ledger, day book and expenses by category; filters by date, project and party; download for Excel or print to PDF |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |

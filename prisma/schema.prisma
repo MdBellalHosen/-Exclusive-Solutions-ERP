@@ -229,6 +229,7 @@ model Company {
   monthlyBalances    MonthlyBalance[]
   booksChecks        BooksCheck[]
   goLiveSignoffs     GoLiveSignoff[]
+  recurringVouchers  RecurringVoucher[]
 
   @@map("companies")
 }
@@ -269,6 +270,7 @@ model User {
   auditLogs                AuditLog[]
   booksChecks              BooksCheck[]
   goLiveSignoffs           GoLiveSignoff[]
+  recurringVouchers        RecurringVoucher[]
 
   @@map("users")
 }
@@ -1216,6 +1218,33 @@ model AuditLog {
   @@index([companyId, entity, entityId])
   @@index([companyId, createdAt])
   @@map("audit_logs")
+}
+
+/// A monthly entry such as rent or depreciation (PRD VCH-8). Each month a draft voucher is made
+/// from it, to be checked and posted like any other.
+model RecurringVoucher {
+  id            String      @id @default(cuid())
+  companyId     String      @map("company_id")
+  name          String
+  type          VoucherType
+  narration     String?
+  /// The voucher lines: account, debit, credit, party, project, narration.
+  lines         Json
+  /// 1–31; 29–31 fall on the last day of shorter months.
+  dayOfMonth    Int         @map("day_of_month")
+  nextDate      DateTime    @map("next_date") @db.Date
+  endDate       DateTime?   @map("end_date") @db.Date
+  active        Boolean     @default(true)
+  lastVoucherId String?     @map("last_voucher_id")
+  createdById   String      @map("created_by_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  company   Company @relation(fields: [companyId], references: [id])
+  createdBy User    @relation(fields: [createdById], references: [id])
+
+  @@index([companyId, nextDate])
+  @@map("recurring_vouchers")
 }
 
 /// Sign-in attempts per address, for Better Auth's rate limit (PRD "login rate limiting").

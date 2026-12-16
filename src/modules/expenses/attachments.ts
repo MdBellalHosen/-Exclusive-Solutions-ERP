@@ -3,6 +3,8 @@
  * database, so they are limited to small images and PDFs.
  */
 import { randomUUID } from "node:crypto";
+import { can } from "../../lib/permissions.ts";
+import { writeAudit } from "../ledger/audit.ts";
 import { LedgerError } from "../ledger/errors.ts";
 import type { Actor, Db, Tx } from "../ledger/types.ts";
 
@@ -49,5 +51,22 @@ export async function listAttachments(db: Db, companyId: string, ownerType: stri
     where: { companyId, ownerType, ownerId },
     orderBy: { createdAt: "asc" },
     select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+  });
+}
+
+/** A receipt, bill copy or PDF kept with a voucher (PRD VCH-6). Allowed at any status: it changes no figures. */
+export async function attachToVoucher(
+  db: Db,
+  input: { companyId: string; voucherId: string; file: UploadedFile },
+  actor: Actor,
+): Promise<{ id: string }> {
+  if (!can(actor.roles, "attachments.upload")) throw new LedgerError("NOT_ALLOWED", "Your role cannot attach files.");
+  checkUpload(input.file);
+  return db.$transaction(async (tx) => {
+    const voucher = await tx.voucher.findFirst({ where: { id: input.voucherId, companyId: input.companyId }, select: { id: true } });
+    if (!voucher) throw new LedgerError("NOT_FOUND", "Voucher not found.");
+    const saved = await saveAttachmentInTx(tx, { companyId: input.companyId, ownerType: "voucher", ownerId: voucher.id, file: input.file }, actor);
+    await writeAudit(tx, { companyId: input.companyId, userId: actor.id, action: "UPDATE", entity: "voucher", entityId: voucher.id, after: { attached: input.file.name } });
+    return saved;
   });
 }
