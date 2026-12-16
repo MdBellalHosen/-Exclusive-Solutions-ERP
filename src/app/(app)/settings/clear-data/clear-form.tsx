@@ -36,12 +36,14 @@ export function ClearForm({ parties, projects }: { parties: number; projects: nu
         </label>
       </fieldset>
       <label className="block text-sm font-medium text-slate-700">
-        Type <span className="font-mono font-semibold">CLEAR</span> to confirm
+        Type the word <span className="font-mono font-semibold">CLEAR</span> to confirm (not &ldquo;Yes&rdquo;)
         <input
           name="confirm"
           required
           autoComplete="off"
-          pattern="CLEAR"
+          placeholder="CLEAR"
+          pattern="[Cc][Ll][Ee][Aa][Rr]"
+          title="Type the word CLEAR (not Yes) to confirm."
           className="mt-1 block w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm"
         />
       </label>

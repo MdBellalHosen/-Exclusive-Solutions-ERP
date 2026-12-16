@@ -142,7 +142,7 @@ describe("Admin clears all entries", () => {
     await postInvoice(db, invoiceId, c.companyId, c.accountant);
     const accounts = await db.account.count({ where: { companyId: c.companyId } });
 
-    await rejectsWith(clearAllEntries(db, c.companyId, c.admin, { parties: false, projects: false }, "clear"), "INVALID_INPUT");
+    await rejectsWith(clearAllEntries(db, c.companyId, c.admin, { parties: false, projects: false }, "Yes"), "INVALID_INPUT");
     await rejectsWith(clearAllEntries(db, c.companyId, c.accountant, { parties: false, projects: false }, "CLEAR"), "NOT_ALLOWED");
     await clearAllEntries(db, c.companyId, c.admin, { parties: false, projects: false }, "CLEAR");
 

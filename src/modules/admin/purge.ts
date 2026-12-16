@@ -247,7 +247,7 @@ export async function clearAllEntries(
   confirmation: string,
 ): Promise<{ vouchers: number }> {
   requireAdmin(actor);
-  if (confirmation.trim() !== "CLEAR") throw new LedgerError("INVALID_INPUT", "Type CLEAR in capitals to confirm.");
+  if (confirmation.trim().toUpperCase() !== "CLEAR") throw new LedgerError("INVALID_INPUT", "Type the word CLEAR to confirm.");
   return db.$transaction(async (tx) => {
     await allowLedgerPurge(tx);
     const where = { companyId };
