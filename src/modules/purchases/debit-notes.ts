@@ -83,6 +83,9 @@ async function prepareDebitNote(tx: Tx, input: DebitNoteInput) {
   });
   if (!bill) throw new LedgerError("NOT_FOUND", "Bill not found.");
   if (bill.status !== "POSTED") throw new LedgerError("INVALID_STATUS", "Only posted bills can be changed with a debit note.");
+  if (bill.isOpening) {
+    throw new LedgerError("INVALID_INPUT", "This balance came over from the old books. Correct it there, or remove and enter it again on the Opening balances page.");
+  }
   if (bill.currency !== "BDT") {
     throw new LedgerError("INVALID_INPUT", "Debit notes are for Taka bills. Correct a foreign bill with a journal for now.");
   }

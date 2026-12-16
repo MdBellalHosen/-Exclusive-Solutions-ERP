@@ -122,7 +122,7 @@ describe("opening balances", () => {
     { accountId: c.account("1110"), debit: "25000" },
     { accountId: c.account("1510"), debit: "1200000" },
     { accountId: c.account("1590"), debit: "", credit: "240000" },
-    { accountId: c.account("2100"), credit: "335000" },
+    { accountId: c.account("2400"), credit: "335000" },
     { accountId: c.account("3100"), credit: "1500000" },
     { accountId: c.account("6200"), debit: "0", credit: "" },
   ];

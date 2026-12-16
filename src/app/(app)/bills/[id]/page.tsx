@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { OpeningDocument } from "@/components/opening-document";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -20,6 +21,25 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const bill = await getBill(prisma, DEFAULT_COMPANY_ID, id);
   if (!bill) notFound();
+  if (bill.isOpening) {
+    return (
+      <OpeningDocument
+        kind="bill"
+        number={bill.number}
+        party={bill.supplier.name}
+        partyHref={`/suppliers/${bill.supplierId}`}
+        date={bill.date}
+        dueDate={bill.dueDate}
+        rows={[
+          ["Still owed at go-live", formatTaka(bill.total.toString())],
+          ...(bill.foreignTotal ? ([[`In ${bill.currency}`, `${formatTaka(bill.foreignTotal.toString(), { symbol: false })} at ${bill.fxRate.toString()}`]] as [string, string][]) : []),
+          ["Project", bill.project ? `${bill.project.code} ${bill.project.name}` : "—"],
+        ]}
+        voucher={bill.voucher}
+        status={bill.status}
+      />
+    );
+  }
 
   const posted = bill.status === "POSTED";
   const foreign = bill.currency !== "BDT";

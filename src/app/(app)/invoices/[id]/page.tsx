@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { OpeningDocument } from "@/components/opening-document";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -31,6 +32,25 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const invoice = await getInvoice(prisma, DEFAULT_COMPANY_ID, id);
   if (!invoice) notFound();
+  if (invoice.isOpening) {
+    return (
+      <OpeningDocument
+        kind="invoice"
+        number={invoice.number}
+        party={invoice.customer.name}
+        partyHref={`/customers/${invoice.customerId}`}
+        date={invoice.date}
+        dueDate={invoice.dueDate}
+        rows={[
+          ["Still owed at go-live", formatTaka(fromPaisa(toPaisa(invoice.total.toString()) - toPaisa(invoice.retentionAmount.toString())))],
+          ["Retention held", formatTaka(invoice.retentionAmount.toString())],
+          ["Project", invoice.project ? `${invoice.project.code} ${invoice.project.name}` : "—"],
+        ]}
+        voucher={invoice.voucher}
+        status={invoice.status}
+      />
+    );
+  }
 
   const posted = invoice.status === "POSTED";
   const retention = toPaisa(invoice.retentionAmount.toString());
