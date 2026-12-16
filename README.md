@@ -149,6 +149,7 @@ Keeping it safe once live: see [docs/OPERATIONS.md](docs/OPERATIONS.md) for the 
 - To set the password yourself instead of getting a generated one, put it in the `NEW_USER_PASSWORD` environment variable.
 - Sessions end after 30 minutes without activity. In production, sign-in is limited to 5 attempts a minute from one address.
 - What each role may do is defined in `src/lib/permissions.ts`.
+- Admins have full control without breaking the books. **Edit (Admin)** on a posted voucher, invoice or Taka bill corrects it in one step (a reversal, a full credit note or a full debit note) and opens a draft copy to change and post again; the original and its correction stay in the books. Admins can **delete** a customer, supplier or account that was never used (used ones are deactivated), and may approve their own payment vouchers above the approval limit. See `src/modules/admin/full-control.ts`.
 
 ## Scripts
 

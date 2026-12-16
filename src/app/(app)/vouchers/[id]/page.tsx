@@ -15,6 +15,7 @@ import { requireUser } from "@/lib/session";
 import { cashWarnings } from "@/modules/banking/books";
 import { listAttachments } from "@/modules/expenses/attachments";
 import { getVoucher } from "@/modules/ledger/queries";
+import { AdminReopen } from "@/components/admin-controls";
 import { VoucherActions } from "./voucher-actions";
 import { AttachForm, RepeatForm } from "./voucher-extras";
 
@@ -271,6 +272,9 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
         }
         today={toBusinessDate()}
       />
+      {user.roles.includes("ADMIN") && voucher.status === "POSTED" && !voucher.reversedBy && manual && !voucher.reversalOfId && (
+        <AdminReopen kind="voucher" id={voucher.id} today={toBusinessDate()} />
+      )}
     </div>
   );
 }

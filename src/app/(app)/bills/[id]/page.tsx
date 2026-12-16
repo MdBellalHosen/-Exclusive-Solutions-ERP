@@ -10,6 +10,8 @@ import { formatTaka } from "@/lib/money";
 import { can, canViewVouchers } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { getBill, inputVatClaimable, landedCostSummary } from "@/modules/purchases/bills";
+import { AdminReopen } from "@/components/admin-controls";
+import { toBusinessDate } from "@/lib/fiscal-year";
 import { BillActions } from "./bill-actions";
 
 export const metadata: Metadata = { title: "Bill" };
@@ -303,6 +305,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         canEdit={bill.status === "DRAFT" && can(user.roles, "documents.draft")}
         canPost={bill.status === "DRAFT" && can(user.roles, "documents.post")}
       />
+      {user.roles.includes("ADMIN") && bill.status === "POSTED" && !bill.isOpening && !foreign && (
+        <AdminReopen kind="bill" id={bill.id} today={toBusinessDate()} />
+      )}
     </div>
   );
 }

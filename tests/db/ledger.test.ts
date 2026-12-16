@@ -173,18 +173,17 @@ describe("posting", () => {
     assert.equal(postedJournal.number, "JV-2627-00001");
   });
 
-  test("an assistant cannot post; a large payment needs a second Admin", async () => {
+  test("an assistant cannot post; a large payment needs an Admin, who may approve their own", async () => {
     const c = await createTestCompany();
     const small = await createDraftVoucher(db, rentPayment(c, "500"), c.assistant);
     await rejectsWith(postVoucher(db, small.id, c.companyId, c.assistant), "NOT_ALLOWED", /cannot post/);
 
     const large = await createDraftVoucher(db, rentPayment(c, "250000"), c.admin);
     await rejectsWith(postVoucher(db, large.id, c.companyId, c.accountant), "NOT_ALLOWED", /Admin's approval/);
-    await rejectsWith(postVoucher(db, large.id, c.companyId, c.admin), "NOT_ALLOWED", /your own/);
 
-    await postVoucher(db, large.id, c.companyId, c.secondAdmin);
+    await postVoucher(db, large.id, c.companyId, c.admin);
     const voucher = await db.voucher.findUniqueOrThrow({ where: { id: large.id } });
-    assert.equal(voucher.approvedById, c.secondAdmin.id);
+    assert.equal(voucher.approvedById, c.admin.id, "the approval is recorded against the Admin who gave it");
   });
 
   test("nothing posts into a locked month until an Admin unlocks it with a reason", async () => {

@@ -185,6 +185,7 @@ enum AuditAction {
   CANCEL
   LOCK
   UNLOCK
+  DELETE
 }
 
 // ─── Company, users, periods ──────────────────────────────────────────────

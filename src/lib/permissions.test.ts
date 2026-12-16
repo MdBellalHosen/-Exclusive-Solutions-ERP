@@ -96,15 +96,15 @@ test("an accountant posts their own vouchers up to the limit", () => {
   );
 });
 
-test("a large payment needs an Admin, and not the one who created it", () => {
+test("a large payment needs an Admin, who may be the one who created it", () => {
   const base = { voucherType: "PAYMENT", amount: "250000", createdById: "admin1" } as const;
   assert.deepEqual(canPostVoucher({ ...base, actorId: "acc", actorRoles: ["ACCOUNTANT"] }), {
     allowed: false,
     reason: "Payment vouchers above ৳50,000.00 need an Admin's approval.",
   });
   assert.deepEqual(canPostVoucher({ ...base, actorId: "admin1", actorRoles: ["ADMIN"] }), {
-    allowed: false,
-    reason: "Another Admin must approve this payment voucher: you cannot approve your own.",
+    allowed: true,
+    needsApproval: true,
   });
   assert.deepEqual(canPostVoucher({ ...base, actorId: "admin2", actorRoles: ["ADMIN"] }), {
     allowed: true,

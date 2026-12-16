@@ -94,7 +94,7 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
     throw new LedgerError("INVALID_INPUT", "Keep the supplier's invoice number under 60 characters.");
   }
   if (supplierInvoiceNo) {
-    const duplicate = await tx.bill.findFirst({
+    const sameNumber = await tx.bill.findMany({
       where: {
         companyId: input.companyId,
         supplierId: supplier.id,
@@ -102,7 +102,15 @@ async function prepareBill(tx: Tx, input: BillInput, exceptBillId?: string) {
         status: { not: "CANCELLED" },
         ...(exceptBillId ? { id: { not: exceptBillId } } : {}),
       },
+      include: { debitNotes: { where: { status: "POSTED", direction: "DECREASE" }, select: { subtotal: true } } },
     });
+    // A posted bill whose whole value was taken back by debit notes (an Admin's "Edit") no longer
+    // counts, so its corrected copy can carry the supplier's number again.
+    const duplicate = sameNumber.find(
+      (bill) =>
+        bill.status !== "POSTED" ||
+        bill.debitNotes.reduce((sum, note) => sum + toPaisa(note.subtotal.toString()), 0n) < toPaisa(bill.subtotal.toString()),
+    );
     if (duplicate) {
       throw new LedgerError("INVALID_INPUT", `${supplier.name}'s invoice ${supplierInvoiceNo} is already entered as ${duplicate.number}.`);
     }

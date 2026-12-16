@@ -123,7 +123,7 @@ export function needsAdminApproval(
 /**
  * Whether a user may post a voucher to the ledger.
  * Accountants and Admins post vouchers, their own included. A payment voucher
- * above the limit also needs an Admin who did not create it.
+ * above the limit also needs an Admin's approval; the Admin may be the one who entered it.
  */
 export function canPostVoucher(input: {
   actorId: string;
@@ -133,7 +133,7 @@ export function canPostVoucher(input: {
   amount: AmountInput;
   limit?: AmountInput;
 }): PostingCheck {
-  const { actorId, actorRoles, createdById, voucherType, amount } = input;
+  const { actorRoles, voucherType, amount } = input;
   const limit = input.limit ?? DEFAULT_APPROVAL_LIMIT;
 
   if (!can(actorRoles, "documents.post")) {
@@ -148,11 +148,7 @@ export function canPostVoucher(input: {
       reason: `Payment vouchers above ${formatTaka(limit)} need an Admin's approval.`,
     };
   }
-  if (actorId === createdById) {
-    return {
-      allowed: false,
-      reason: "Another Admin must approve this payment voucher: you cannot approve your own.",
-    };
-  }
+  // Admins have full control, so an Admin may approve a payment they entered themselves.
+  // The approval is still recorded against their name in the audit trail.
   return { allowed: true, needsApproval: true };
 }

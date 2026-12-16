@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { AdminDelete } from "@/components/admin-controls";
 import { renameAccountAction, setAccountActiveAction } from "./actions";
 
 export function AccountRowActions({ id, name, active }: { id: string; name: string; active: boolean }) {
@@ -44,6 +45,9 @@ export function AccountRowActions({ id, name, active }: { id: string; name: stri
               {active ? "Deactivate" : "Reactivate"}
             </button>
           </form>
+          <span className="text-sm">
+            <AdminDelete kind="account" id={id} name={name} compact />
+          </span>
         </div>
       )}
       {error && (

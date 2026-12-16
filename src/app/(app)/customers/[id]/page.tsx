@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminDelete } from "@/components/admin-controls";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
@@ -73,6 +74,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             Statement
           </Link>
           {canEdit && <CustomerActiveToggle id={customer.id} active={customer.active} />}
+          {user.roles.includes("ADMIN") && <AdminDelete kind="customer" id={customer.id} name={customer.name} />}
         </div>
       </header>
 

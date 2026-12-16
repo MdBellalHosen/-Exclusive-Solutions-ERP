@@ -8,7 +8,7 @@ import { auditLink, auditTrail } from "@/modules/ledger/audit-trail";
 
 export const metadata: Metadata = { title: "Audit trail" };
 
-const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "SUBMIT", "APPROVE", "POST", "REVERSE", "CANCEL", "LOCK", "UNLOCK"];
+const ACTIONS: AuditAction[] = ["CREATE", "UPDATE", "SUBMIT", "APPROVE", "POST", "REVERSE", "CANCEL", "LOCK", "UNLOCK", "DELETE"];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const field = "mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
 const when = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Asia/Dhaka", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminDelete } from "@/components/admin-controls";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
@@ -67,6 +68,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
             </Link>
           )}
           {canEdit && <SupplierActiveToggle id={supplier.id} active={supplier.active} />}
+          {user.roles.includes("ADMIN") && <AdminDelete kind="supplier" id={supplier.id} name={supplier.name} />}
         </div>
       </header>
 
