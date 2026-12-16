@@ -20,7 +20,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Bills, payments, VDS, imports | 6–7 | Done |
 | Banks, cheques, expenses | 8 | Done |
 | Projects, tax books, reports | 9–10 | Done |
-| Testing, opening balances | 11–12 | In progress: opening invoices, bills and advances done |
+| Testing, opening balances | 11–12 | In progress: opening invoices, bills and advances, and spreadsheet imports done |
 | Go-live and parallel run | 13–16 | Not started |
 
 Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR and payroll (Phase 4).
@@ -79,6 +79,7 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | --- | --- | --- |
 | Vouchers | Assistants draft; Accountants and Admins post; Auditors read | Payment, receipt, journal and contra vouchers: draft, submit, post, reverse, print |
 | Chart of accounts | Everyone who works with the books; Admins change it | Account tree with balances; add, rename, deactivate |
+| Import | Assistants and up import customers, suppliers and employees; Accountants and Admins import unpaid invoices and bills | From a spreadsheet saved as CSV, with a template for each; check the file first (nothing is saved), then import; rows already in the system are skipped, so a file can be imported again after fixing its problem rows |
 | Opening balances | Accountants and Admins bring over documents; an Admin posts the account balances | The old books on the go-live date in four steps: customers' unpaid invoices and suppliers' unpaid bills one by one (with their own dates, so aging and payments work from day one; foreign bills keep their booked rate), advances by customer, supplier and employee, then every other account's balance. Each posts against 3900 Opening balances clearing, which ends at zero. Entries can be removed until something is settled against them |
 | Periods | Admin locks and unlocks; others read | Month-end close; add the next fiscal year |
 | Users & roles | Admin | Add people, roles, password resets, deactivation |

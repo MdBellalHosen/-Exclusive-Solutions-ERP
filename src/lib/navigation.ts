@@ -52,6 +52,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     available: true,
     show: (roles) => can(roles, "documents.post"),
   },
+  {
+    label: "Import",
+    href: "/settings/import",
+    stage: "Weeks 11–12",
+    available: true,
+    show: (roles) => can(roles, "documents.draft"),
+  },
   { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Periods", href: "/settings/periods", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Tax rates", href: "/settings/tax-rates", stage: "Weeks 6–7", available: true, show: booksReaders },

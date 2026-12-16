@@ -22,7 +22,8 @@ export type ParsedStatement = { rows: StatementRow[]; errors: string[] };
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
 /** Splits CSV text into rows of cells, handling quotes, escaped quotes and CRLF. */
-export function splitCsv(text: string): string[][] {
+/** Rows of cells. Blank rows are dropped unless `keepBlank`, which keeps row numbers as in the spreadsheet. */
+export function splitCsv(text: string, options: { keepBlank?: boolean } = {}): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = "";
@@ -52,7 +53,7 @@ export function splitCsv(text: string): string[][] {
     row.push(cell);
     rows.push(row);
   }
-  return rows.filter((r) => r.some((c) => c.trim() !== ""));
+  return options.keepBlank ? rows : rows.filter((r) => r.some((c) => c.trim() !== ""));
 }
 
 /** "15/12/2026", "15-12-26", "2026-12-15", "15-Dec-2026", "15 Dec 2026" → "2026-12-15"; null if unreadable. */
