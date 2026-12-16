@@ -101,11 +101,18 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   const { admin, accountant, assistant, pm, engineer } = users;
 
   const company = await db.company.findUniqueOrThrow({ where: { id: companyId } });
-  if (!company.bin) {
+  if (!company.bin || !company.address) {
     await updateCompanyDetails(
       db,
       companyId,
-      { name: company.name, bin: "004567891-0101", tin: company.tin ?? "123456789012", address: company.address, phone: company.phone, email: company.email },
+      {
+        name: company.name,
+        bin: company.bin ?? "004567891-0101",
+        tin: company.tin ?? "123456789012",
+        address: company.address ?? "House 533, Road 11, Baridhara DOHS, Dhaka-1206",
+        phone: company.phone,
+        email: company.email,
+      },
       admin,
     );
   }
