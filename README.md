@@ -47,7 +47,7 @@ Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR an
 | ORM | Prisma |
 | Auth | Better Auth with roles and 2FA |
 | Validation | Zod |
-| PDF / Excel | Headless Chromium (Playwright) / ExcelJS |
+| PDF / Excel | The browser's print to PDF / a small built-in .xlsx writer (`src/lib/xlsx.ts`, no extra package) |
 | Files / Email | Cloudflare R2 / Resend |
 | Hosting | VPS with Docker Compose and Nginx |
 | Monitoring | Sentry, Uptime Kuma |
@@ -97,9 +97,9 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Bank reconciliation | Accountants and Admins | Import the bank statement as CSV, match lines to the books automatically or by hand, book bank charges and interest, complete and print the reconciliation statement |
 | Expenses | Everyone submits their own; project managers approve for their projects, then Accountants; Admins above ৳50,000 | Quick entry on a phone with a receipt photo; approval posts the expense to the project and settles the employee's advance, or pays it from cash, bank or bKash |
 | Employees | Assistants and up add staff and give or take back petty cash and advances; Auditors read | Who holds how much of the company's money (1230 Staff advances), who is owed for spending their own, and each person's advance account |
-| VAT & tax | Everyone who works with the books | Mushak 9.1 figures for each month (supplies, purchases, adjustments and net payable VAT); sales book (Mushak 6.2) and purchase book (Mushak 6.1) from posted documents; VDS and income tax registers with what is left to deposit and claim; download for Excel or print to PDF |
+| VAT & tax | Everyone who works with the books | Mushak 9.1 figures for each month (supplies, purchases, adjustments and net payable VAT); sales book (Mushak 6.2) and purchase book (Mushak 6.1) from posted documents; VDS and income tax registers with what is left to deposit and claim; download as Excel (.xlsx, with real numbers and dates) or CSV, or print to PDF |
 | Dashboard | Everyone; figures for those who work with the books | Needs attention: vouchers and expense claims waiting for approval, recurring vouchers and contract invoices due, cheques due this week, retention due for release, the VAT return before the 15th and months to lock. Cash, bank and wallet balances today; receivables and payables due in the next 7 days and overdue; this month's income against expenses; the five running projects with the lowest margin. Project managers see their own projects and expense claims |
-| Reports | Everyone who works with the books | Profit and loss (by project, against the period before), balance sheet, cash flow statement, trial balance, general ledger, day book and expenses by category; filters by date, project and party; download for Excel or print to PDF |
+| Reports | Everyone who works with the books | Profit and loss (by project, against the period before), balance sheet, cash flow statement, trial balance, general ledger, day book and expenses by category; filters by date, project and party; download as Excel (.xlsx, with real numbers and dates) or CSV, or print to PDF |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |
 | Supplier payments | Assistants and up record; the approval limit applies | Pay bills with VDS and TDS withheld and a Mushak 6.6 certificate; advances and LC margin, set off later; exchange gain or loss on foreign bills |

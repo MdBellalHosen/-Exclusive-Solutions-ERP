@@ -1,8 +1,8 @@
 import type { VoucherType } from "@prisma/client";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
-import { toCsv } from "@/lib/csv";
 import { prisma } from "@/lib/db";
 import { canViewVouchers } from "@/lib/permissions";
+import { readFormat, spreadsheetResponse } from "@/lib/spreadsheet-download";
 import { getCurrentUser } from "@/lib/session";
 import { isLedgerError } from "@/modules/ledger/errors";
 import { REPORTS, reportRows, type ReportName } from "@/modules/reports/export";
@@ -10,7 +10,17 @@ import { readParams } from "../params";
 
 const TYPES = ["PAYMENT", "RECEIPT", "JOURNAL", "CONTRA", "SALES", "PURCHASE", "CREDIT_NOTE", "DEBIT_NOTE"];
 
-/** A report as CSV, which Excel opens directly. */
+const SHEETS: Record<ReportName, string> = {
+  "trial-balance": "Trial balance",
+  "profit-and-loss": "Profit and loss",
+  "balance-sheet": "Balance sheet",
+  "cash-flow": "Cash flow",
+  "general-ledger": "General ledger",
+  "day-book": "Day book",
+  expenses: "Expenses",
+};
+
+/** A report as an Excel workbook (format=xlsx) or CSV. */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response("Sign in first.", { status: 401 });
@@ -24,13 +34,7 @@ export async function GET(request: Request) {
       ...p,
       type: p.type && TYPES.includes(p.type) ? (p.type as VoucherType) : null,
     });
-    return new Response(toCsv(rows), {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${name.replace(/[^\w.-]/g, "_")}.csv"`,
-        "Cache-Control": "private, no-store",
-      },
-    });
+    return spreadsheetResponse(rows, name, SHEETS[report as ReportName], readFormat(search.format));
   } catch (error) {
     if (isLedgerError(error)) return new Response(error.message, { status: 400 });
     throw error;

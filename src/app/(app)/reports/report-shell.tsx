@@ -58,9 +58,17 @@ export async function ReportShell({
         </div>
         <div className="flex gap-2 print:hidden">
           {exportQuery && (
-            <a href={`/reports/export?${exportQuery}`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              Download for Excel
-            </a>
+            <>
+              <a
+                href={`/reports/export?${exportQuery}&format=xlsx`}
+                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Download Excel
+              </a>
+              <a href={`/reports/export?${exportQuery}&format=csv`} className="self-center text-sm text-slate-600 underline">
+                CSV
+              </a>
+            </>
           )}
           <PrintButton label="Print or save as PDF" />
         </div>

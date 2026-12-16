@@ -56,8 +56,11 @@ export default async function TaxPage({
           </p>
         </div>
         <div className="flex gap-2 print:hidden">
-          <a href={exportHref} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-            Download for Excel
+          <a href={`${exportHref}&format=xlsx`} className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Download Excel
+          </a>
+          <a href={`${exportHref}&format=csv`} className="self-center text-sm text-slate-600 underline">
+            CSV
           </a>
           <PrintButton label="Print or save as PDF" />
         </div>
