@@ -1,0 +1,66 @@
+# Nightly database backup (PRD "Backups": nightly dump to Cloudflare R2, 30 days kept).
+# The dump is encrypted before it leaves the runner, because this repository is public.
+# Needs these repository secrets; without them the job says so and stops:
+#   PROD_DATABASE_URL   the production database (direct, not pooled, connection string)
+#   BACKUP_PASSPHRASE   long random passphrase; keep a copy outside GitHub, or the backups cannot be opened
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+name: Backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:30 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        run: |
+          missing=""
+          for name in PROD_DATABASE_URL BACKUP_PASSPHRASE R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_BUCKET; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Backups are not set up yet. Missing secrets:$missing (see docs/OPERATIONS.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dump, compress and encrypt
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          docker run --rm -e PGCONNECT_TIMEOUT=30 postgres:17-alpine \
+            pg_dump --no-owner --no-privileges --format=custom "$PROD_DATABASE_URL" > dump.pgcustom
+          test -s dump.pgcustom
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" \
+            --output "erp-$day.pgcustom.gpg" dump.pgcustom
+          shred -u dump.pgcustom
+          ls -l "erp-$day.pgcustom.gpg"
+          echo "FILE=erp-$day.pgcustom.gpg" >> "$GITHUB_ENV"
+
+      - name: Upload to R2 and drop the copy from 31 days ago
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp "$FILE" "s3://$R2_BUCKET/daily/$FILE" --endpoint-url "$endpoint" --only-show-errors
+          old="erp-$(date -u -d '31 days ago' +%F).pgcustom.gpg"
+          aws s3 rm "s3://$R2_BUCKET/daily/$old" --endpoint-url "$endpoint" --only-show-errors || true
+          echo "Backed up $FILE"
