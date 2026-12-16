@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/company-logo";
 import { OpeningDocument } from "@/components/opening-document";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
@@ -68,9 +69,12 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
 
       <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold">Purchase bill {posted ? bill.number : "(draft)"}</h1>
-            <p className="text-sm text-slate-600">{bill.company.name}</p>
+          <div className="flex items-start gap-3">
+            <CompanyLogo size={48} />
+            <div>
+              <h1 className="text-xl font-semibold">Purchase bill {posted ? bill.number : "(draft)"}</h1>
+              <p className="text-sm text-slate-600">{bill.company.name}</p>
+            </div>
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
             <dt className="text-slate-500">Bill date</dt>

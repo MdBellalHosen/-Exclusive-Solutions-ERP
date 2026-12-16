@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/company-logo";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -46,11 +47,14 @@ export default async function DebitNotePage({ params }: { params: Promise<{ id: 
 
       <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold">Debit note {posted ? note.number : "(draft)"}</h1>
-            <p className="text-sm text-slate-600">
-              {decrease ? "We owe less: goods returned or price cut" : "We owe more: price raised"}
-            </p>
+          <div className="flex items-start gap-3">
+            <CompanyLogo size={48} />
+            <div>
+              <h1 className="text-xl font-semibold">Debit note {posted ? note.number : "(draft)"}</h1>
+              <p className="text-sm text-slate-600">
+                {decrease ? "We owe less: goods returned or price cut" : "We owe more: price raised"}
+              </p>
+            </div>
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
             <dt className="text-slate-500">Date</dt>

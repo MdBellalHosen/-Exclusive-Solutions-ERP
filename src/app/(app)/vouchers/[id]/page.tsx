@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/company-logo";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate, fromDbDate } from "@/lib/dates";
@@ -62,7 +63,10 @@ export default async function VoucherPage({ params }: { params: Promise<{ id: st
           <Link href="/vouchers" className="text-sm text-slate-600 underline print:hidden">
             ← Vouchers
           </Link>
-          <p className="mt-2 text-sm font-medium text-slate-500 print:mt-0">Exclusive Solutions Ltd.</p>
+          <p className="mt-2 flex items-center gap-2 text-sm font-medium text-slate-500 print:mt-0">
+            <CompanyLogo size={40} />
+            Exclusive Solutions Ltd.
+          </p>
           <h1 className="text-2xl font-semibold">
             {typeLabel} voucher {voucher.number ?? <span className="text-slate-400">(not numbered yet)</span>}
           </h1>

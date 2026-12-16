@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CompanyLogo } from "@/components/company-logo";
 import { PrintButton } from "@/components/ui/print-button";
 import { DEFAULT_COMPANY_ID } from "@/lib/company";
 import { formatDate } from "@/lib/dates";
@@ -69,9 +70,12 @@ export default async function StatementPage({
 
       <article className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-4 text-sm">
-          <div>
-            <p className="font-semibold">{company.name}</p>
-            <p className="whitespace-pre-line text-slate-600">{company.address}</p>
+          <div className="flex items-start gap-3">
+            <CompanyLogo size={56} />
+            <div>
+              <p className="font-semibold">{company.name}</p>
+              <p className="whitespace-pre-line text-slate-600">{company.address}</p>
+            </div>
           </div>
           <div className="text-right">
             <h1 className="text-lg font-semibold">Statement of account</h1>

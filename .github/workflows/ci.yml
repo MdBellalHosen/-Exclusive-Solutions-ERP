@@ -113,6 +113,10 @@ jobs:
 
           echo "1. A visitor without a session is sent to /login"
           test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost:3000/)" = "http://localhost:3000/login?next=%2F"
+          echo "   The logo and the tab icon load without signing in, and the sign-in page shows the logo"
+          test "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' http://localhost:3000/logo.png)" = "200 image/png"
+          curl -s http://localhost:3000/login | grep -q 'src="/logo.png"'
+          curl -s http://localhost:3000/login | grep -q 'rel="icon" href="/icon.png'
 
           echo "2. A wrong password is refused"
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' \
