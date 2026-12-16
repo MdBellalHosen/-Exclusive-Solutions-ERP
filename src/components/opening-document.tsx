@@ -20,7 +20,7 @@ export function OpeningDocument({
   date: Date;
   dueDate: Date | null;
   rows: [string, string][];
-  voucher: { id: string; number: string } | null;
+  voucher: { id: string; number: string | null } | null;
   status: string;
 }) {
   return (
