@@ -21,7 +21,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
               </p>
             </div>
           </div>
-          <MobileNav roles={user.roles} />
+          <MobileNav roles={user.roles} userName={user.name} roleLabel={roleLabel} />
         </header>
         <main className="flex-1">
           <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8 lg:py-10">{children}</div>

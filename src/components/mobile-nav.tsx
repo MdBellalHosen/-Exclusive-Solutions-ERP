@@ -1,17 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { Menu, Plus } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { LogOut, Menu, Plus } from "lucide-react";
 import { NavIcon } from "@/components/nav-icon";
+import { initials } from "@/components/sidebar";
+import { authClient } from "@/lib/auth-client";
 import { isActive, navSectionsFor } from "@/lib/navigation";
 import { can, type RoleName } from "@/lib/permissions";
 
 /** The menu on phones, where the sidebar is hidden; field staff submit expenses from here. */
-export function MobileNav({ roles }: { roles: RoleName[] }) {
+export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; userName: string; roleLabel: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    await authClient.signOut();
+    router.push("/login");
+    router.refresh();
+  }
   useEffect(() => {
     if (menu.current) menu.current.open = false;
   }, [pathname]);
@@ -52,6 +63,27 @@ export function MobileNav({ roles }: { roles: RoleName[] }) {
               })}
             </div>
           ))}
+          <div className="mt-3 flex items-center gap-3 border-t border-slate-100 px-3 pt-3 pb-1">
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-green-500 to-green-700 text-xs font-semibold text-white"
+            >
+              {initials(userName)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-800">{userName}</p>
+              <p className="truncate text-xs text-slate-500">{roleLabel}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={signOut}
+            disabled={signingOut}
+            className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+          >
+            <LogOut aria-hidden="true" className="size-4.5 shrink-0" />
+            {signingOut ? "Signing out…" : "Sign out"}
+          </button>
         </nav>
       </details>
     </div>
