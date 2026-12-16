@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildReturn, monthBounds, purchaseNote, supplyNote, toCsv, type NoteFigures } from "./vat-return.ts";
+import { buildReturn, monthBounds, purchaseNote, supplyNote, type NoteFigures } from "./vat-return.ts";
 
 const std = { code: "VAT-STD", rate: "15" };
 
@@ -51,13 +51,4 @@ test("months have their own first and last day", () => {
   assert.deepEqual(monthBounds("2026-12"), { from: "2026-12-01", to: "2026-12-31", label: "December 2026" });
   assert.deepEqual(monthBounds("2028-02").to, "2028-02-29");
   assert.throws(() => monthBounds("2026-13"), RangeError);
-});
-
-test("CSV quotes what needs quoting and keeps formulas as text", () => {
-  const csv = toCsv([
-    ["Name", "Amount"],
-    ['Rahman "& Sons", Ltd', "-1500.00"],
-    ["=HYPERLINK(\"x\")", 12],
-  ]);
-  assert.equal(csv, '﻿Name,Amount\r\n"Rahman ""& Sons"", Ltd",-1500.00\r\n"\'=HYPERLINK(""x"")",12\r\n');
 });
