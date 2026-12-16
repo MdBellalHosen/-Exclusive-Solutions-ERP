@@ -202,6 +202,8 @@ jobs:
           grep -q 'We owe no supplier anything' page.html
           curl -s -b assistant.txt -o page.html -w "   /banking: %{http_code}\n" http://localhost:3000/banking
           grep -q 'Cash in hand' page.html
+          curl -s -b assistant.txt -o page.html -w "   /cheques: %{http_code}\n" http://localhost:3000/cheques
+          grep -q 'No cheques due this week' page.html
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'

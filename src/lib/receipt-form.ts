@@ -17,6 +17,10 @@ export type ReceiptFormValues = {
   amountReceived: string;
   /** Bank or wallet charge taken out of the money received. */
   charges: string;
+  /** A cheque, when the customer paid by cheque. */
+  chequeNo: string;
+  chequeBank: string;
+  chequeDate: string;
   reference: string;
   narration: string;
   allocations: ReceiptFormAllocation[];
@@ -64,6 +68,9 @@ export function parseReceiptPayload(raw: unknown): { ok: true; value: ReceiptFor
       depositAccountId: text(form.depositAccountId),
       amountReceived: text(form.amountReceived),
       charges: text(form.charges),
+      chequeNo: text(form.chequeNo),
+      chequeBank: text(form.chequeBank),
+      chequeDate: text(form.chequeDate),
       reference: text(form.reference),
       narration: text(form.narration),
       allocations,

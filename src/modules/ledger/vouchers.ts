@@ -512,107 +512,116 @@ export async function reverseVoucher(
   actor: Actor,
   input: { date: string; reason: string },
 ): Promise<{ id: string; number: string }> {
+  return db.$transaction((tx) => reverseVoucherInTx(tx, voucherId, companyId, actor, input));
+}
+
+/** Reverses a posted voucher inside a transaction the caller already holds. */
+export async function reverseVoucherInTx(
+  tx: Tx,
+  voucherId: string,
+  companyId: string,
+  actor: Actor,
+  input: { date: string; reason: string },
+): Promise<{ id: string; number: string }> {
   requirePermission(actor, "documents.post", "Your role cannot reverse vouchers.");
   const reason = input.reason.trim();
   if (!reason) throw new LedgerError("INVALID_INPUT", "Give a reason for the reversal.");
 
-  return db.$transaction(async (tx) => {
-    const original = await tx.voucher.findUnique({
-      where: { id: voucherId },
-      include: { lines: { orderBy: { lineNo: "asc" } }, reversedBy: { select: { id: true } } },
-    });
-    if (!original || original.companyId !== companyId) {
-      throw new LedgerError("NOT_FOUND", "Voucher not found.");
-    }
-    if (original.status !== "POSTED") {
-      throw new LedgerError("INVALID_STATUS", "Only posted vouchers can be reversed.");
-    }
-    if (original.reversedBy) {
-      throw new LedgerError("ALREADY_REVERSED", `${original.number} has already been reversed.`);
-    }
-    if (original.type === "SALES" || original.type === "PURCHASE") {
-      throw new LedgerError(
-        "INVALID_INPUT",
-        `${original.number} comes from an invoice or bill. Correct it with a credit or debit note on that document.`,
-      );
-    }
-    if (original.type === "CREDIT_NOTE") {
-      throw new LedgerError(
-        "INVALID_INPUT",
-        `${original.number} is a credit note and cannot be reversed. If it was wrong, raise a new invoice for the difference.`,
-      );
-    }
-    if (original.type === "DEBIT_NOTE") {
-      throw new LedgerError(
-        "INVALID_INPUT",
-        `${original.number} is a debit note and cannot be reversed. If it was wrong, enter another debit note the other way.`,
-      );
-    }
-
-    const year = await findFiscalYear(tx, companyId, input.date);
-    const reversal = await tx.voucher.create({
-      data: {
-        companyId,
-        fiscalYearId: year.id,
-        type: "JOURNAL",
-        date: toDbDate(input.date),
-        narration: `Reversal of ${original.number}: ${reason}`,
-        reference: original.number,
-        totalAmount: original.totalAmount,
-        createdById: actor.id,
-        reversalOfId: original.id,
-        lines: {
-          create: original.lines.map((line) => ({
-            lineNo: line.lineNo,
-            accountId: line.accountId,
-            debit: line.credit,
-            credit: line.debit,
-            partyId: line.partyId,
-            projectId: line.projectId,
-            narration: line.narration,
-            currency: line.currency,
-            fxRate: line.fxRate,
-            foreignAmount: line.foreignAmount,
-          })),
-        },
-      },
-      include: { lines: { orderBy: { lineNo: "asc" } } },
-    });
-
-    const posted = await postInTransaction(tx, reversal, actor, { approved: false, allowInactive: true });
-
-    // A reversed receipt no longer settles its invoices: add matching negative settlements,
-    // so the history stays and the invoices are open again.
-    const allocations = await tx.allocation.findMany({ where: { voucherId: original.id } });
-    if (allocations.length) {
-      const negate = (value: { toString(): string }) => fromPaisa(-toPaisa(value.toString()));
-      await tx.allocation.createMany({
-        data: allocations.map((a) => ({
-          companyId,
-          voucherId: posted.id,
-          invoiceId: a.invoiceId,
-          billId: a.billId,
-          amount: negate(a.amount),
-          retentionAmount: negate(a.retentionAmount),
-          foreignAmount: a.foreignAmount === null ? null : negate(a.foreignAmount),
-          vdsAmount: negate(a.vdsAmount),
-          incomeTaxAmount: negate(a.incomeTaxAmount),
-          certificateNo: a.certificateNo,
-        })),
-      });
-    }
-
-    await writeAudit(tx, {
-      companyId,
-      userId: actor.id,
-      action: "REVERSE",
-      entity: "voucher",
-      entityId: original.id,
-      reason,
-      after: { reversal: posted.number },
-    });
-    return posted;
+  const original = await tx.voucher.findUnique({
+    where: { id: voucherId },
+    include: { lines: { orderBy: { lineNo: "asc" } }, reversedBy: { select: { id: true } } },
   });
+  if (!original || original.companyId !== companyId) {
+    throw new LedgerError("NOT_FOUND", "Voucher not found.");
+  }
+  if (original.status !== "POSTED") {
+    throw new LedgerError("INVALID_STATUS", "Only posted vouchers can be reversed.");
+  }
+  if (original.reversedBy) {
+    throw new LedgerError("ALREADY_REVERSED", `${original.number} has already been reversed.`);
+  }
+  if (original.type === "SALES" || original.type === "PURCHASE") {
+    throw new LedgerError(
+      "INVALID_INPUT",
+      `${original.number} comes from an invoice or bill. Correct it with a credit or debit note on that document.`,
+    );
+  }
+  if (original.type === "CREDIT_NOTE") {
+    throw new LedgerError(
+      "INVALID_INPUT",
+      `${original.number} is a credit note and cannot be reversed. If it was wrong, raise a new invoice for the difference.`,
+    );
+  }
+  if (original.type === "DEBIT_NOTE") {
+    throw new LedgerError(
+      "INVALID_INPUT",
+      `${original.number} is a debit note and cannot be reversed. If it was wrong, enter another debit note the other way.`,
+    );
+  }
+
+  const year = await findFiscalYear(tx, companyId, input.date);
+  const reversal = await tx.voucher.create({
+    data: {
+      companyId,
+      fiscalYearId: year.id,
+      type: "JOURNAL",
+      date: toDbDate(input.date),
+      narration: `Reversal of ${original.number}: ${reason}`,
+      reference: original.number,
+      totalAmount: original.totalAmount,
+      createdById: actor.id,
+      reversalOfId: original.id,
+      lines: {
+        create: original.lines.map((line) => ({
+          lineNo: line.lineNo,
+          accountId: line.accountId,
+          debit: line.credit,
+          credit: line.debit,
+          partyId: line.partyId,
+          projectId: line.projectId,
+          narration: line.narration,
+          currency: line.currency,
+          fxRate: line.fxRate,
+          foreignAmount: line.foreignAmount,
+        })),
+      },
+    },
+    include: { lines: { orderBy: { lineNo: "asc" } } },
+  });
+
+  const posted = await postInTransaction(tx, reversal, actor, { approved: false, allowInactive: true });
+
+  // A reversed receipt no longer settles its invoices: add matching negative settlements,
+  // so the history stays and the invoices are open again.
+  const allocations = await tx.allocation.findMany({ where: { voucherId: original.id } });
+  if (allocations.length) {
+    const negate = (value: { toString(): string }) => fromPaisa(-toPaisa(value.toString()));
+    await tx.allocation.createMany({
+      data: allocations.map((a) => ({
+        companyId,
+        voucherId: posted.id,
+        invoiceId: a.invoiceId,
+        billId: a.billId,
+        amount: negate(a.amount),
+        retentionAmount: negate(a.retentionAmount),
+        foreignAmount: a.foreignAmount === null ? null : negate(a.foreignAmount),
+        vdsAmount: negate(a.vdsAmount),
+        incomeTaxAmount: negate(a.incomeTaxAmount),
+        certificateNo: a.certificateNo,
+      })),
+    });
+  }
+
+  await writeAudit(tx, {
+    companyId,
+    userId: actor.id,
+    action: "REVERSE",
+    entity: "voucher",
+    entityId: original.id,
+    reason,
+    after: { reversal: posted.number },
+  });
+  return posted;
 }
 
 /** Reference that marks the opening-balance journal (PRD COA-4). */

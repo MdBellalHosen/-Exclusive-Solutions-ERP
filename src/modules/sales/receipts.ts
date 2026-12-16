@@ -14,6 +14,7 @@
 import { fromDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { can } from "../../lib/permissions.ts";
+import { hasCheque, recordChequeInTx, type ChequeDetails } from "../banking/cheques.ts";
 import { writeAudit } from "../ledger/audit.ts";
 import { LedgerError } from "../ledger/errors.ts";
 import { systemAccounts, type SystemAccount } from "../ledger/system-accounts.ts";
@@ -41,6 +42,8 @@ export type ReceiptInput = {
   amountReceived: string;
   /** Bank or wallet charge taken out of it on the way in (PRD BNK-5); booked to 6600. */
   charges?: string | null;
+  /** When the customer paid by cheque: it goes into the cheque register (PRD BNK-2). */
+  cheque?: ChequeDetails | null;
   reference?: string | null;
   narration?: string | null;
   allocations: AllocationInput[];
@@ -228,6 +231,24 @@ export async function recordReceipt(
       entityId: voucher.id,
       after: { number: voucher.number, received: fromPaisa(received), settled: fromPaisa(settled), advance: fromPaisa(advance) },
     });
+    if (hasCheque(input.cheque)) {
+      await recordChequeInTx(
+        tx,
+        {
+          companyId: input.companyId,
+          direction: "RECEIVED",
+          chequeNo: input.cheque.number ?? "",
+          bankName: input.cheque.bankName?.trim() || "Not given",
+          chequeDate: input.cheque.date?.trim() || input.date,
+          amount: fromPaisa(received),
+          partyId: customer.id,
+          bankAccountId: deposit.isBank ? deposit.id : null,
+          voucherId: voucher.id,
+        },
+        actor,
+      );
+    }
+
     return { voucherId: voucher.id, number: voucher.number, advance: fromPaisa(advance) };
   });
 }
