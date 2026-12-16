@@ -18,7 +18,7 @@ Phase 1 is in progress. The plan below comes from the PRD's delivery plan.
 | Vouchers, ledger, approvals | 2–3 | Done |
 | Invoices, receipts, milestones | 4–5 | Done |
 | Bills, payments, VDS, imports | 6–7 | Done |
-| Banks, cheques, expenses | 8 | In progress: cash and bank books, cheque register and bank reconciliation done; expenses next |
+| Banks, cheques, expenses | 8 | Done |
 | Projects, tax books, reports | 9–10 | Not started |
 | Testing, opening balances | 11–12 | Not started |
 | Go-live and parallel run | 13–16 | Not started |
@@ -32,6 +32,7 @@ Later phases: inventory and purchasing (Phase 2), sales and CRM (Phase 3), HR an
 - Customers, Mushak 6.3 sales invoices, milestone billing, retention, receipts, aging
 - Suppliers, purchase bills, import landed cost, VDS and TDS on payments
 - Cash, bank and mobile wallets, cheque register, bank reconciliation
+- Expense claims from a phone with receipt photos; petty cash and staff advances
 - Project cost centres, budgets and project P&L
 - VAT, VDS and AIT registers; Mushak 6.1 and 6.2 books; VAT return figures
 - Reports exported to PDF and Excel, in BDT with lakh/crore formatting
@@ -91,12 +92,16 @@ Open <http://localhost:3000> and sign in with the email and the temporary passwo
 | Debit notes | Assistants draft; Accountants and Admins post | Changes to posted Taka bills: goods returned or prices cut (with the supplier's Mushak 6.7) and price rises (their Mushak 6.8) |
 | Cash and bank | Everyone who works with the books; Admin adds accounts | Cash boxes, bank accounts and wallets with balances; day-by-day cash and bank books; a warning when cash would go below zero; bank and wallet charges split out to 6600 on receipts and payments |
 | Bank reconciliation | Accountants and Admins | Import the bank statement as CSV, match lines to the books automatically or by hand, book bank charges and interest, complete and print the reconciliation statement |
+| Expenses | Everyone submits their own; project managers approve for their projects, then Accountants; Admins above ৳50,000 | Quick entry on a phone with a receipt photo; approval posts the expense to the project and settles the employee's advance, or pays it from cash, bank or bKash |
+| Employees | Assistants and up add staff and give or take back petty cash and advances; Auditors read | Who holds how much of the company's money (1230 Staff advances), who is owed for spending their own, and each person's advance account |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |
 | Supplier payments | Assistants and up record; the approval limit applies | Pay bills with VDS and TDS withheld and a Mushak 6.6 certificate; advances and LC margin, set off later; exchange gain or loss on foreign bills |
 | Tax rates | Admin changes; others read | VAT, VDS and TDS rates with the dates they apply; a new rate ends the old one |
 | Projects | Assistants and up set up; Project managers see their own | Contract value, retention and defect liability; milestones that each raise a draft invoice; billed against contract |
 | Aging & retention | Everyone who works with the books | What each customer owes, in 0–30, 31–60, 61–90 and 90+ day buckets, on any date; retention held and when it falls due |
+
+For field staff to submit expenses, an Admin gives them a login (Project manager role) and the accountant links that login to their name on the Employees page. On a phone, the **+ Expense** button at the top opens the form. Receipt photos (JPG, PNG, WebP, HEIC or PDF, up to 3 MB) are kept in the database for now and shown only to the submitter, the project's manager and the accounts team.
 
 ## Users and login
 

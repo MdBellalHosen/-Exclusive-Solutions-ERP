@@ -261,6 +261,8 @@ model User {
   reconciliationsCompleted Reconciliation[]
   claimsSubmitted          ExpenseClaim[]   @relation("ClaimSubmittedBy")
   claimsApproved           ExpenseClaim[]   @relation("ClaimApprovedBy")
+  claimsReviewed           ExpenseClaim[]   @relation("ClaimManagerApprovedBy")
+  employee                 Party?           @relation("EmployeeLogin")
   attachments              Attachment[]
   auditLogs                AuditLog[]
 
@@ -490,11 +492,14 @@ model Party {
   tdsRateCode        String?       @map("tds_rate_code")
   bankDetails        String?       @map("bank_details")
   notes              String?
+  /// For an employee: the login they submit expense claims with.
+  userId             String?       @unique @map("user_id")
   active             Boolean       @default(true)
   createdAt          DateTime      @default(now()) @map("created_at")
   updatedAt          DateTime      @updatedAt @map("updated_at")
 
   company       Company        @relation(fields: [companyId], references: [id])
+  user               User?         @relation("EmployeeLogin", fields: [userId], references: [id])
   projects      Project[]
   voucherLines  VoucherLine[]
   ledgerEntries LedgerEntry[]
@@ -1132,6 +1137,10 @@ model ExpenseClaim {
   amount            Decimal     @db.Decimal(18, 2)
   description       String
   status            ClaimStatus @default(DRAFT)
+  /// First approval, by the project's manager, for a claim on a project.
+  managerApprovedById String?   @map("manager_approved_by_id")
+  managerApprovedAt   DateTime? @map("manager_approved_at")
+  rejectionReason     String?   @map("rejection_reason")
   approvedById      String?     @map("approved_by_id")
   approvedAt        DateTime?   @map("approved_at")
   voucherId         String?     @unique @map("voucher_id")
@@ -1145,6 +1154,7 @@ model ExpenseClaim {
   expenseAccount  Account  @relation("ClaimExpenseAccount", fields: [expenseAccountId], references: [id])
   paidFromAccount Account? @relation("ClaimPaidFrom", fields: [paidFromAccountId], references: [id])
   approvedBy      User?    @relation("ClaimApprovedBy", fields: [approvedById], references: [id])
+  managerApprovedBy User?  @relation("ClaimManagerApprovedBy", fields: [managerApprovedById], references: [id])
   voucher         Voucher? @relation(fields: [voucherId], references: [id])
 
   @@index([companyId, status])
@@ -1164,6 +1174,8 @@ model Attachment {
   mimeType     String   @map("mime_type")
   sizeBytes    Int      @map("size_bytes")
   storageKey   String   @unique @map("storage_key")
+  /// The file itself, kept in the database until object storage is set up. Small images only.
+  data         Bytes?
   uploadedById String   @map("uploaded_by_id")
   createdAt    DateTime @default(now()) @map("created_at")
 
