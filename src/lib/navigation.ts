@@ -44,7 +44,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { label: "Employees", href: "/employees", stage: "Week 8", available: true, show: booksReaders },
   { label: "VAT & tax", href: "/tax", stage: "Weeks 9–10", available: true, show: booksReaders },
-  { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: false },
+  { label: "Reports", href: "/reports", stage: "Weeks 9–10", available: true, show: booksReaders },
   { label: "Chart of accounts", href: "/settings/accounts", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Periods", href: "/settings/periods", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Tax rates", href: "/settings/tax-rates", stage: "Weeks 6–7", available: true, show: booksReaders },

@@ -219,6 +219,17 @@ jobs:
           grep -q 'No invoices or credit notes posted' page.html
           curl -s -b assistant.txt -o page.csv -w "   /tax/export: %{http_code}\n" "http://localhost:3000/tax/export?book=purchases"
           grep -q 'Input VAT claimed' page.csv
+          curl -s -b assistant.txt -o page.html -w "   /reports: %{http_code}\n" http://localhost:3000/reports
+          grep -q 'Cash flow statement' page.html
+          for r in trial-balance profit-and-loss balance-sheet cash-flow general-ledger day-book expenses; do
+            code=$(curl -s -b assistant.txt -o page.html -w '%{http_code}' "http://localhost:3000/reports/$r")
+            echo "   /reports/$r: $code"
+            test "$code" = 200
+          done
+          curl -s -b assistant.txt -o page.html "http://localhost:3000/reports/balance-sheet"
+          grep -q 'Liabilities and equity' page.html
+          curl -s -b assistant.txt -o page.csv -w "   /reports/export: %{http_code}\n" "http://localhost:3000/reports/export?report=profit-and-loss"
+          grep -q 'Net profit before tax' page.csv
 
           echo "15. Only an Admin can open Users & roles and Company details"
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
