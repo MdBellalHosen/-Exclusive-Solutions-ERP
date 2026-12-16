@@ -238,6 +238,10 @@ jobs:
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/company | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/users | grep -q 'denied=1'
           curl -s -o /dev/null -w '%{redirect_url}' -b assistant.txt http://localhost:3000/settings/opening-balances | grep -q 'denied=1'
+          curl -s -b assistant.txt -o page.html -w "   /settings/import: %{http_code}\n" http://localhost:3000/settings/import
+          grep -q 'Check the file' page.html
+          curl -s -b assistant.txt -o page.csv -w "   /settings/import/template: %{http_code}\n" "http://localhost:3000/settings/import/template?kind=opening-invoices"
+          grep -q 'Invoice no' page.csv
           echo "Login smoke test passed."
 
       - name: Server log
