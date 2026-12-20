@@ -13,7 +13,7 @@ export function CompanyLogo({ size = 40, className = "" }: { size?: number; clas
       height={size}
       unoptimized
       priority
-      className={`shrink-0 rounded-full bg-white ${className}`}
+      className={`shrink-0 rounded-full bg-[#fff] ${className}`}
     />
   );
 }

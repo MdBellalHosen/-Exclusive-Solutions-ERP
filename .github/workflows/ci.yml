@@ -306,7 +306,7 @@ jobs:
           # Recording receipts is for Accountants and Admins, who need two-step sign-in, so /receipts/new is left out.
           for page in / /vouchers /vouchers/new /vouchers/recurring /invoices /invoices/new /invoices/recurring /receipts \
             /credit-notes /credit-notes/new /customers /suppliers /bills /bills/new /payments /payments/new /debit-notes /debit-notes/new \
-            /receivables /payables /projects /expenses /expenses/new /employees /banking /cheques /cheques/new /tax "/tax?book=sales" \
+            /receivables /payables /accounts /inventory /projects "/projects?view=all" /expenses /expenses/new /employees /banking /cheques /cheques/new /tax "/tax?book=sales" \
             "/tax?book=purchases" "/tax?book=vds" "/tax?book=income-tax" /reports /reports/trial-balance /reports/profit-and-loss \
             "/reports/profit-and-loss?compare=1" /reports/balance-sheet /reports/cash-flow /reports/day-book /reports/expenses \
             /go-live /go-live/compare /settings/accounts /settings/periods /settings/tax-rates /settings/audit /settings/books-health; do

@@ -51,5 +51,6 @@ export function auditLink(entity: string, id: string): string | null {
     expense_claim: "/expenses",
     cheque: "/cheques",
   };
+  if (entity === "stock_item") return "/inventory";
   return pages[entity] ? `${pages[entity]}/${id}` : null;
 }

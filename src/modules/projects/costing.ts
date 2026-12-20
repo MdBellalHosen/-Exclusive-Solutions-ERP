@@ -9,11 +9,11 @@
  * Paid: project bills paid to suppliers (including VDS and TDS withheld for the government), and
  *   project costs paid straight from cash, bank or a wallet, or by staff against their advances.
  */
-import type { CostHead, Prisma } from "@prisma/client";
+import type { CostHead, Prisma, ProjectStatus } from "@prisma/client";
 import { toDbDate } from "../../lib/dates.ts";
 import { fromPaisa, toPaisa } from "../../lib/money.ts";
 import { can } from "../../lib/permissions.ts";
-import { budgetVsActual, COST_HEADS, isCostHead, margin, percentOf, type CostHeadName } from "../../lib/project-costing.ts";
+import { budgetVsActual, COST_HEADS, isCostHead, margin, percentOf, projectProgress, type CostHeadName } from "../../lib/project-costing.ts";
 import { writeAudit } from "../ledger/audit.ts";
 import { LedgerError } from "../ledger/errors.ts";
 import type { Actor, Db, Tx } from "../ledger/types.ts";
@@ -198,20 +198,28 @@ export async function projectPnl(db: Db, companyId: string, projectId: string, o
   };
 }
 
-export type ProjectSort = "margin" | "overdue";
+export type ProjectSort = "margin" | "overdue" | "progress";
+
+/** Running projects first, then planned and finished ones. */
+const STATUS_ORDER = ["RUNNING", "PLANNED", "COMMISSIONED", "CLOSED", "CANCELLED"];
+
+/** Projects not yet closed, with their margin and overdue receivable (PRD PRJ-5). */
+export function runningProjects(db: Db, companyId: string, options: { today: string; sort?: ProjectSort; managerId?: string }) {
+  return projectsWithFigures(db, companyId, { ...options, statuses: ACTIVE_STATUSES });
+}
 
 /**
- * Projects not yet closed, with their margin and overdue receivable (PRD PRJ-5).
- * Sorted by lowest margin first, or by most overdue first.
+ * Projects of every status, or of the given ones, with their progress, margin and overdue receivable.
+ * Sorted by lowest margin first, by most overdue first, or by status and then the most finished first.
  */
-export async function runningProjects(
+export async function projectsWithFigures(
   db: Db,
   companyId: string,
-  options: { today: string; sort?: ProjectSort; managerId?: string },
+  options: { today: string; sort?: ProjectSort; managerId?: string; statuses?: readonly ProjectStatus[] },
 ) {
   const projects = await db.project.findMany({
-    where: { companyId, status: { in: [...ACTIVE_STATUSES] }, ...(options.managerId ? { managerId: options.managerId } : {}) },
-    select: { id: true, code: true, name: true, status: true, contractValue: true, customer: { select: { name: true } }, budgets: { select: { amount: true } } },
+    where: { companyId, ...(options.statuses ? { status: { in: [...options.statuses] } } : {}), ...(options.managerId ? { managerId: options.managerId } : {}) },
+    select: { id: true, code: true, name: true, type: true, status: true, progressPercent: true, capacityKw: true, capacityKwh: true, district: true, contractValue: true, customer: { select: { name: true } }, budgets: { select: { amount: true } } },
   });
   if (projects.length === 0) return [];
   const ids = projects.map((p) => p.id);
@@ -229,6 +237,11 @@ export async function runningProjects(
       code: project.code,
       name: project.name,
       status: project.status,
+      type: project.type,
+      progress: projectProgress(project),
+      capacityKw: project.capacityKw === null ? null : Number(project.capacityKw),
+      capacityKwh: project.capacityKwh === null ? null : Number(project.capacityKwh),
+      district: project.district,
       customer: project.customer?.name ?? null,
       contractValue: project.contractValue.toString(),
       revenue: fromPaisa(f.revenue),
@@ -244,6 +257,9 @@ export async function runningProjects(
     return { row, marginKey, overdueKey: status.overdue };
   });
   keyed.sort((a, b) => {
+    if (options.sort === "progress") {
+      return STATUS_ORDER.indexOf(a.row.status) - STATUS_ORDER.indexOf(b.row.status) || b.row.progress - a.row.progress || a.row.code.localeCompare(b.row.code);
+    }
     const [x, y] = options.sort === "overdue" ? [b.overdueKey, a.overdueKey] : [a.marginKey, b.marginKey];
     return x === y ? a.row.code.localeCompare(b.row.code) : x < y ? -1 : 1;
   });

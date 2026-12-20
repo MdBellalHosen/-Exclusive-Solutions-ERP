@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogOut, Menu, Plus } from "lucide-react";
+import { useT } from "@/components/lang";
 import { NavIcon } from "@/components/nav-icon";
 import { initials } from "@/components/sidebar";
 import { authClient } from "@/lib/auth-client";
@@ -12,6 +13,7 @@ import { can, type RoleName } from "@/lib/permissions";
 
 /** The menu on phones, where the sidebar is hidden; field staff submit expenses from here. */
 export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; userName: string; roleLabel: string }) {
+  const { t } = useT();
   const pathname = usePathname();
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
@@ -30,15 +32,15 @@ export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; u
   return (
     <div className="flex items-center gap-2">
       {can(roles, "expenses.submit") && (
-        <Link href="/expenses/new" className="flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm">
+        <Link href="/expenses/new" className="flex items-center gap-1 rounded-lg bg-green-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm">
           <Plus aria-hidden="true" className="size-4" />
-          Expense
+          {t("Expense")}
         </Link>
       )}
       <details ref={menu} className="relative">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium text-white ring-1 ring-white/20">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white">
           <Menu aria-hidden="true" className="size-4" />
-          Menu
+          {t("Menu")}
         </summary>
         <nav
           aria-label="Main"
@@ -46,7 +48,7 @@ export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; u
         >
           {navSectionsFor(roles).map((section) => (
             <div key={section.group ?? "top"} className="mt-3 first:mt-0">
-              {section.group && <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-400">{section.group}</p>}
+              {section.group && <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-slate-500">{t(section.group)}</p>}
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href);
                 return (
@@ -57,7 +59,7 @@ export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; u
                     className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${active ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700"}`}
                   >
                     <NavIcon href={item.href} className={`size-4.5 shrink-0 ${active ? "text-amber-500" : "text-brand-400"}`} />
-                    {item.label}
+                    {t(item.label)}
                   </Link>
                 );
               })}
@@ -82,7 +84,7 @@ export function MobileNav({ roles, userName, roleLabel }: { roles: RoleName[]; u
             className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
           >
             <LogOut aria-hidden="true" className="size-4.5 shrink-0" />
-            {signingOut ? "Signing out…" : "Sign out"}
+            {signingOut ? t("Signing out…") : t("Sign out")}
           </button>
         </nav>
       </details>

@@ -12,6 +12,7 @@ import {
   createProject,
   invoiceMilestone,
   setMilestones,
+  setProgress,
   updateProject,
   type MilestoneInput,
   type ProjectInput,
@@ -57,6 +58,21 @@ export async function saveProjectAction(_prev: ProjectActionState, formData: For
   if (!existingId) redirect(`/projects/${id}`);
   revalidatePath(`/projects/${id}`);
   return { message: "Saved." };
+}
+
+export async function saveProgressAction(_prev: ProjectActionState, formData: FormData): Promise<ProjectActionState> {
+  const user = await requireUser();
+  const projectId = String(formData.get("projectId") ?? "");
+  try {
+    await setProgress(prisma, projectId, DEFAULT_COMPANY_ID, String(formData.get("progress") ?? ""), user);
+  } catch (error) {
+    if (isLedgerError(error)) return { error: error.message };
+    throw error;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath("/");
+  return { message: "Progress saved." };
 }
 
 function parseMilestones(raw: string): MilestoneInput[] | null {

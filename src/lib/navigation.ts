@@ -1,7 +1,7 @@
 import { can, canViewVouchers, projectAccess, type RoleName } from "./permissions.ts";
 
 /** Sidebar headings, in the order they appear. */
-export const NAV_GROUPS = ["Sales", "Purchases", "Projects and staff", "Cash and bank", "Books", "Setup"] as const;
+export const NAV_GROUPS = ["Business", "Sales", "Purchases", "Staff", "Cash and bank", "Books", "Setup"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export type NavItem = {
@@ -21,6 +21,8 @@ const booksReaders = (roles: readonly RoleName[]) => canViewVouchers(roles);
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Dashboard", href: "/", stage: "Week 1", available: true },
+  { label: "Accounts", group: "Business", href: "/accounts", stage: "Redesign", available: true, show: booksReaders },
+  { label: "Inventory", group: "Business", href: "/inventory", stage: "Phase 2", available: true, show: booksReaders },
   { label: "Vouchers", group: "Books", href: "/vouchers", stage: "Weeks 2–3", available: true, show: booksReaders },
   { label: "Customers", group: "Sales", href: "/customers", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Invoices", group: "Sales", href: "/invoices", stage: "Weeks 4–5", available: true, show: booksReaders },
@@ -28,7 +30,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Credit notes", group: "Sales", href: "/credit-notes", stage: "Weeks 4–5", available: true, show: booksReaders },
   { label: "Aging & retention", group: "Sales", href: "/receivables", stage: "Weeks 4–5", available: true, show: booksReaders },
   {
-    label: "Projects", group: "Projects and staff",
+    label: "Projects", group: "Business",
     href: "/projects",
     stage: "Weeks 4–5",
     available: true,
@@ -42,13 +44,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: "Cash & bank", group: "Cash and bank", href: "/banking", stage: "Week 8", available: true, show: booksReaders },
   { label: "Cheques", group: "Cash and bank", href: "/cheques", stage: "Week 8", available: true, show: booksReaders },
   {
-    label: "Expenses", group: "Projects and staff",
+    label: "Expenses", group: "Staff",
     href: "/expenses",
     stage: "Week 8",
     available: true,
     show: (roles) => can(roles, "expenses.submit") || canViewVouchers(roles),
   },
-  { label: "Employees", group: "Projects and staff", href: "/employees", stage: "Week 8", available: true, show: booksReaders },
+  { label: "Employees", group: "Staff", href: "/employees", stage: "Week 8", available: true, show: booksReaders },
   { label: "VAT & tax", group: "Books", href: "/tax", stage: "Weeks 9–10", available: true, show: booksReaders },
   { label: "Reports", group: "Books", href: "/reports", stage: "Weeks 9–10", available: true, show: booksReaders },
   { label: "Go-live", group: "Setup", href: "/go-live", stage: "Weeks 11–12", available: true, show: booksReaders },

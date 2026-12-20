@@ -33,6 +33,11 @@ export function percentOf(part: bigint, whole: bigint): string | null {
   return `${negative && tenths > 0n ? "-" : ""}${tenths / 10n}.${tenths % 10n}`;
 }
 
+/** How far a project has come: a commissioned or closed one is done, whatever was last entered. */
+export function projectProgress(project: { status: string; progressPercent: number }): number {
+  return project.status === "COMMISSIONED" || project.status === "CLOSED" ? 100 : project.progressPercent;
+}
+
 export type BudgetLine = { head: CostHeadName; budget: string; actual: string; remaining: string; usedPercent: string | null; over: boolean };
 
 /** Budget against actual cost for every head that has either, in the fixed head order. */

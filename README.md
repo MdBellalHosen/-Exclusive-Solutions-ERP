@@ -125,6 +125,8 @@ Use a database kept for demos (on Neon, a separate branch): ledger entries canno
 | Employees | Assistants and up add staff and give or take back petty cash and advances; Auditors read | Who holds how much of the company's money (1230 Staff advances), who is owed for spending their own, and each person's advance account |
 | VAT & tax | Everyone who works with the books | Mushak 9.1 figures for each month (supplies, purchases, adjustments and net payable VAT); sales book (Mushak 6.2) and purchase book (Mushak 6.1) from posted documents; VDS and income tax registers with what is left to deposit and claim; download as Excel (.xlsx, with real numbers and dates) or CSV, or print to PDF |
 | Dashboard | Everyone; figures for those who work with the books | Needs attention: vouchers and expense claims waiting for approval, recurring vouchers and contract invoices due, cheques due this week, retention due for release, the VAT return before the 15th and months to lock. Cash, bank and wallet balances today; receivables and payables due in the next 7 days and overdue; this month's income against expenses; the five running projects with the lowest margin. Project managers see their own projects and expense claims |
+| Accounts | Everyone who works with the books | One month at a time: revenue, direct costs, running expenses, net profit and the total balance, with twelve months of revenue against costs, the daily balance, where the money came from and went, and the month's entries |
+| Inventory | Everyone who works with the books; Admins delete | Panels, inverters, batteries and the rest: stock in, stock out to a project, stock counts, low-stock warnings and value at the latest price. Units only: costs reach the books from the supplier's bill |
 | Reports | Everyone who works with the books | Profit and loss (by project, against the period before), balance sheet, cash flow statement, trial balance, general ledger, day book and expenses by category; filters by date, project and party; download as Excel (.xlsx, with real numbers and dates) or CSV, or print to PDF |
 | Cheque register | Everyone who works with the books; Accountants clear and bounce | Cheques issued and received, from receipts, payments or by hand; post-dated cheques due this week; a bounced cheque can reverse its receipt |
 | Payables aging | Everyone who works with the books | What we owe each supplier by age of bill on any date; advances and LC margin held; supplier statements |
@@ -141,6 +143,10 @@ Project costs count against the budget head of their account: equipment (5100, 5
 Moving from the old books: see [docs/GO-LIVE.md](docs/GO-LIVE.md) for the go-live steps, the testing checklist and the parallel run.
 
 Keeping it safe once live: see [docs/OPERATIONS.md](docs/OPERATIONS.md) for the nightly books check, backups and restore tests, the audit trail and sign-in protection.
+
+The **EN / বাংলা** button changes the menu, sign-in, Dashboard, Accounts, Inventory and Projects list. The other pages are in English for now; add their texts to `src/lib/i18n.ts`.
+
+The photos in `public/photos` are from [Pexels](https://www.pexels.com/license/) (free to use). They show the kind of project, not the company's own sites; put your own photos in under the same file names to replace them.
 
 ## Users and login
 

@@ -5,6 +5,9 @@ import { checkBooks } from "../../src/modules/ledger/integrity.ts";
 import { LedgerError } from "../../src/modules/ledger/errors.ts";
 import { reminders } from "../../src/modules/reports/reminders.ts";
 import { dashboard } from "../../src/modules/reports/dashboard.ts";
+import { sumAmounts } from "../../src/lib/money.ts";
+import { projectsWithFigures } from "../../src/modules/projects/costing.ts";
+import { projectTrend } from "../../src/modules/reports/analytics.ts";
 import { seedDemo } from "../../src/modules/setup/demo-data.ts";
 import { goLiveChecklist } from "../../src/modules/setup/go-live.ts";
 import { createTestCompany, db, TODAY } from "./helpers.ts";
@@ -32,6 +35,27 @@ describe("demo data", () => {
     // The opening balances clearing account is back at zero once the old documents are in.
     const clearing = await db.ledgerEntry.aggregate({ where: { companyId: c.companyId, account: { code: "3900" } }, _sum: { debit: true, credit: true } });
     assert.equal(clearing._sum.debit?.toString(), clearing._sum.credit?.toString());
+
+    // Projects of every kind for the Projects page: closed ones count as done, and the months add up to the project's own figures.
+    const projects = await projectsWithFigures(db, c.companyId, { today: TODAY, sort: "progress" });
+    assert.deepEqual(projects.map((p) => [p.code, p.status, p.progress]), [
+      ["PRJ-2608", "RUNNING", 92],
+      ["PRJ-2601", "RUNNING", 78],
+      ["PRJ-2603", "RUNNING", 60],
+      ["PRJ-2602", "RUNNING", 42],
+      ["PRJ-2609", "RUNNING", 25],
+      ["PRJ-2605", "PLANNED", 0],
+      ["PRJ-2604", "COMMISSIONED", 100],
+      ["PRJ-2606", "CLOSED", 100],
+      ["PRJ-2607", "CLOSED", 100],
+      ["PRJ-2610", "CANCELLED", 0],
+    ]);
+    const closed = projects.find((p) => p.code === "PRJ-2606")!;
+    const months = await projectTrend(db, c.companyId, [closed.id], result.goLive, TODAY);
+    assert.equal(months.length, 6);
+    assert.equal(sumAmounts(months.map((m) => m.revenue)), closed.revenue);
+    assert.equal(sumAmounts(months.map((m) => m.costs)), closed.cost);
+    assert.equal(closed.revenue, "2200000.00");
 
     // Something is left for each part of the dashboard.
     const admin = await db.user.findFirstOrThrow({ where: { email: `admin@${domain}` } });

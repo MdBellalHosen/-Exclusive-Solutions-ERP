@@ -30,7 +30,8 @@ import { createDraftVoucher, postOpeningBalances, postVoucher, submitVoucher } f
 import { createCustomer, type CustomerInput } from "../parties/customers.ts";
 import { createSupplier, type SupplierInput } from "../parties/suppliers.ts";
 import { setProjectBudget } from "../projects/costing.ts";
-import { createProject, invoiceMilestone, setMilestones, type ProjectInput } from "../projects/projects.ts";
+import { createProject, invoiceMilestone, setMilestones, setProgress, updateProject, type ProjectInput } from "../projects/projects.ts";
+import { recordMovement, saveStockItem } from "../inventory/stock.ts";
 import { createDraftBill, postBill, type BillLineInput } from "../purchases/bills.ts";
 import { createDraftDebitNote, postDebitNote } from "../purchases/debit-notes.ts";
 import { paySupplier } from "../purchases/payments.ts";
@@ -188,6 +189,37 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   const prj4 = await project("PRJ-2604", "Gulshan residence 10 kW off-grid", kamrul, "OFF_GRID", "COMMISSIONED", "1150000", engineer.id, { capacityKw: "10", capacityKwh: "20", district: "Dhaka", commissioningDate: on(2, 20) });
   await project("PRJ-2605", "Savar health complex 40 kW solar", health, "ON_GRID", "PLANNED", "3600000", pm.id, { capacityKw: "40", district: "Dhaka", startDate: on(5, 1) });
 
+  // Two small jobs finished and closed, two more under way, and one the customer called off.
+  const base6 = { code: "PRJ-2606", name: "Purbachal Housing 25 kW rooftop", customerId: purbachal, type: "ROOFTOP", contractValue: "2200000", managerId: engineer.id, capacityKw: "25", district: "Dhaka", startDate: on(0, 5), commissioningDate: on(2, 10) };
+  const base7 = { code: "PRJ-2607", name: "Bogura Cold Storage 160 kWh battery backup", customerId: bogura, type: "BESS", contractValue: "5200000", managerId: pm.id, capacityKw: "80", capacityKwh: "160", district: "Bogura", startDate: on(0, 15), commissioningDate: on(3, 18) };
+  const prj6 = (await createProject(db, { companyId, status: "RUNNING", ...base6 }, accountant)).id;
+  const prj7 = (await createProject(db, { companyId, status: "RUNNING", ...base7 }, accountant)).id;
+  const prj8 = await project("PRJ-2608", "Padma warehouse 120 kW rooftop", padma, "ROOFTOP", "RUNNING", "6000000", pm.id, { capacityKw: "120", district: "Narayanganj", startDate: on(2, 5) });
+  const prj9 = await project("PRJ-2609", "Green Valley EV charging station", greenValley, "EV_CHARGING", "RUNNING", "1800000", engineer.id, { capacityKw: "60", district: "Dhaka", startDate: on(4, 10) });
+  await project("PRJ-2610", "Gulshan residence 5 kW extension", kamrul, "OFF_GRID", "CANCELLED", "450000", engineer.id, { capacityKw: "5", district: "Dhaka", startDate: on(3, 1) });
+
+  await setProgress(db, prj8, companyId, "92", pm);
+  await setProgress(db, prj9, companyId, "25", engineer);
+  await setProgress(db, prj1, companyId, "78", accountant);
+  await setProgress(db, prj2, companyId, "42", accountant);
+  await setProgress(db, prj3, companyId, "60", engineer);
+
+  // --- inventory: received, then issued to the projects -----------------------------------------
+  const stock = async (sku: string, name: string, category: string, unit: string, unitCost: string, reorderLevel: string, received: string, issued: [string | null, string][]) => {
+    const { id } = await saveStockItem(db, null, { companyId, sku, name, category, unit, unitCost, reorderLevel }, assistant);
+    await recordMovement(db, { companyId, itemId: id, type: "IN", date: on(1, 8), quantity: received, note: "Received at the Baridhara store" }, assistant);
+    for (const [i, [projectId, quantity]] of issued.entries()) {
+      await recordMovement(db, { companyId, itemId: id, type: "OUT", date: on(2 + i, 6), quantity, projectId, note: projectId ? "Issued to site" : "Shop sale" }, assistant);
+    }
+  };
+  await stock("PV-585", "585 W mono solar panel", "PANEL", "pcs", "17400", "100", "980", [[prj1, "427"], [prj2, "310"], [prj8, "150"]]);
+  await stock("INV-110", "110 kW on-grid inverter", "INVERTER", "pcs", "685000", "2", "7", [[prj1, "2"], [prj2, "3"]]);
+  await stock("INV-5H", "5 kW hybrid inverter", "INVERTER", "pcs", "118000", "3", "14", [[null, "9"]]);
+  await stock("BAT-48200", "48 V 200 Ah LiFePO4 battery", "BATTERY", "pcs", "245000", "4", "12", [[prj3, "6"], [prj4, "2"]]);
+  await stock("GI-RAIL", "GI mounting rail, 4.2 m", "STRUCTURE", "pcs", "2150", "150", "1200", [[prj1, "520"], [prj2, "410"]]);
+  await stock("CBL-DC6", "DC solar cable 6 mm²", "CABLE", "m", "118", "1000", "11500", [[prj1, "4000"], [prj2, "5200"]]);
+  await stock("MC4", "MC4 connector pair", "ACCESSORY", "pair", "145", "200", "1500", [[prj1, "860"], [prj2, "640"]]);
+
   const milestones = async (projectId: string, split: [string, string, string][]) => {
     await setMilestones(db, projectId, companyId, split.map(([name, trigger, percent]) => ({ name, trigger, percent })), accountant);
     return db.projectMilestone.findMany({ where: { projectId }, orderBy: { sortOrder: "asc" }, select: { id: true } });
@@ -198,11 +230,22 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   const [m3Advance, m3Delivery] = await milestones(prj3, [["Advance", "ADVANCE", "40"], ["On delivery", "DELIVERY", "40"], ["On handover", "COMMISSIONING", "20"]]);
   const [m4Advance, m4Delivery, m4Handover] = await milestones(prj4, [["Advance", "ADVANCE", "50"], ["On delivery", "DELIVERY", "40"], ["On handover", "COMMISSIONING", "10"]]);
 
+  const half = [["Advance", "ADVANCE", "50"], ["On handover", "COMMISSIONING", "50"]] as [string, string, string][];
+  const [m6Advance, m6Handover] = await milestones(prj6, half);
+  const [m7Advance, m7Handover] = await milestones(prj7, half);
+  const [m8Advance, m8Delivery] = await milestones(prj8, epc);
+  const [m9Advance] = await milestones(prj9, half);
+
   const budget = (projectId: string, budgets: Record<string, string>) => setProjectBudget(db, { companyId, projectId, budgets }, accountant);
   await budget(prj1, { EQUIPMENT: "6200000", STRUCTURE: "1100000", CABLING: "650000", LABOUR: "900000", TRANSPORT: "180000", OTHER: "120000" });
   await budget(prj2, { EQUIPMENT: "12500000", STRUCTURE: "2100000", CABLING: "1200000", LABOUR: "1600000", TRANSPORT: "300000", OTHER: "250000" });
   await budget(prj3, { EQUIPMENT: "2900000", STRUCTURE: "250000", CABLING: "180000", LABOUR: "300000", TRANSPORT: "60000", OTHER: "40000" });
   await budget(prj4, { EQUIPMENT: "620000", STRUCTURE: "60000", CABLING: "40000", LABOUR: "70000", TRANSPORT: "15000", OTHER: "10000" });
+
+  await budget(prj6, { EQUIPMENT: "1250000", STRUCTURE: "180000", LABOUR: "120000", OTHER: "30000" });
+  await budget(prj7, { EQUIPMENT: "3600000", CABLING: "150000", LABOUR: "220000", OTHER: "50000" });
+  await budget(prj8, { EQUIPMENT: "3500000", STRUCTURE: "450000", CABLING: "280000", LABOUR: "350000", OTHER: "60000" });
+  await budget(prj9, { EQUIPMENT: "1050000", CABLING: "90000", LABOUR: "140000", OTHER: "30000" });
 
   // --- helpers for documents --------------------------------------------------------------------
   type Sold = { id: string; owed: bigint; vat: bigint; value: bigint };
@@ -384,6 +427,24 @@ export async function seedDemo(db: Db, options: DemoOptions) {
   await pay(rupsha, on(2, 20), [kit4]);
   const h4 = await bill(m4Handover.id, on(2, 22));
   await receive(kamrul, on(3, 2), [h4], { into: bkash, charges: "230" });
+
+  // The smaller jobs: an advance, the equipment, and the rest when the work is handed over.
+  const job = async (o: { projectId: string; customerId: string; into?: string; first: [string, string, string]; kit: [string, string, string, string]; last?: [string, string, string | null] }) => {
+    const advance = await bill(o.first[0], o.first[1]);
+    await receive(o.customerId, o.first[2], [advance], { into: o.into });
+    const [number, bought, description, amount] = o.kit;
+    const kit = await buy(rupsha, number, bought, [[description, "1", amount, "5100", true], ["Installation crew and site work", "1", String(Number(amount) / 10), "5300", false]], { projectId: o.projectId });
+    await pay(rupsha, addDays(bought, 12) > today ? today : addDays(bought, 12), [kit]);
+    if (!o.last) return;
+    const rest = await bill(o.last[0], o.last[1]);
+    if (o.last[2]) await receive(o.customerId, o.last[2], [rest], { into: o.into });
+  };
+  await job({ projectId: prj6, customerId: purbachal, first: [m6Advance.id, on(0, 8), on(0, 14)], kit: ["RB-6.3-5580", on(0, 18), "25 kW rooftop kit with structure", "1420000"], last: [m6Handover.id, on(2, 10), on(2, 24)] });
+  await job({ projectId: prj7, customerId: bogura, first: [m7Advance.id, on(0, 20), on(1, 2)], kit: ["RB-6.3-5624", on(1, 24), "160 kWh LiFePO4 battery bank and inverter", "3550000"], last: [m7Handover.id, on(3, 18), on(4, 4)] });
+  await job({ projectId: prj8, customerId: padma, first: [m8Advance.id, on(2, 8), on(2, 20)], kit: ["RB-6.3-5660", on(3, 4), "120 kW rooftop kit with structure and cable", "3900000"], last: [m8Delivery.id, on(3, 22), on(4, 15)] });
+  await job({ projectId: prj9, customerId: greenValley, into: dbbl.id, first: [m9Advance.id, on(4, 12), on(4, 22)], kit: ["RB-6.3-5702", on(4, 26), "60 kW DC fast charger, first part", "480000"] });
+  await updateProject(db, prj6, { companyId, status: "CLOSED", ...base6 }, accountant);
+  await updateProject(db, prj7, { companyId, status: "CLOSED", ...base7 }, accountant);
 
   // Installation subcontractor, with VAT deducted at source (VDS) on payment.
   const civil1 = await buy(apex, "ACW-6.3-0441", on(2, 5), [["Installation labour, 250 kW rooftop", "1", "420000", "5400", true]], { projectId: prj1 });

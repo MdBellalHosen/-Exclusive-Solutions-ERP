@@ -119,7 +119,7 @@ export function TwoFactorSetup({ enabled, required }: { enabled: boolean; requir
     <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6">
       <div>
         <h2 className="text-base font-semibold">1. Scan this code with your authenticator app</h2>
-        <div className="mt-3 inline-block rounded-md border border-slate-200 bg-white p-3">
+        <div className="mt-3 inline-block rounded-md border border-slate-200 bg-[#fff] p-3">
           <QRCode value={enrollment.totpURI} size={176} />
         </div>
       </div>

@@ -235,7 +235,7 @@ export type ClearOptions = { parties: boolean; projects: boolean };
 
 /**
  * Admin only: empties every transaction (vouchers, invoices, bills, notes, receipts, payments,
- * expenses, cheques, bank statements, recurring templates, books checks and go-live sign-offs)
+ * expenses, cheques, bank statements, stock movements, recurring templates, books checks and go-live sign-offs)
  * and restarts numbering. The company, chart of accounts, tax rates, periods, users and the
  * audit trail stay. Optionally customers, suppliers and employees, and projects, go too.
  */
@@ -270,6 +270,7 @@ export async function clearAllEntries(
     await tx.voucherSequence.deleteMany({ where });
     await tx.booksCheck.deleteMany({ where });
     await tx.goLiveSignoff.deleteMany({ where });
+    await tx.stockMovement.deleteMany({ where });
     await tx.attachment.deleteMany({ where: { companyId, ownerType: { in: ["voucher", "expense_claim"] } } });
     if (options.projects) await tx.project.deleteMany({ where });
     if (options.parties) {
