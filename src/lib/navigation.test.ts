@@ -28,6 +28,8 @@ test("people see only the links their role can open", () => {
   assert.ok(labels([]).includes("Security"));
   assert.ok(labels(["PROJECT_MANAGER"]).includes("Projects"));
   assert.ok(!labels([]).includes("Projects"));
+  assert.ok(labels(["ACCOUNTS_ASSISTANT"]).includes("Inventory"));
+  for (const label of ["Accounts", "Inventory"]) assert.ok(!labels(["PROJECT_MANAGER"]).includes(label), label);
 });
 
 test("field staff reach expenses but not the employees' advances", () => {
@@ -42,9 +44,9 @@ test("field staff reach expenses but not the employees' advances", () => {
 test("the sidebar groups links under headings, dashboard first, empty headings left out", () => {
   for (const item of NAV_ITEMS) if (item.href !== "/") assert.ok(item.group, `${item.label} has a heading`);
   const admin = navSectionsFor(["ADMIN"]);
-  assert.deepEqual(admin.map((s) => s.group), [null, "Sales", "Purchases", "Projects and staff", "Cash and bank", "Books", "Setup"]);
+  assert.deepEqual(admin.map((s) => s.group), [null, "Business", "Sales", "Purchases", "Staff", "Cash and bank", "Books", "Setup"]);
   assert.deepEqual(admin[0].items.map((i) => i.label), ["Dashboard"]);
   assert.deepEqual(admin.flatMap((s) => s.items).length, navItemsFor(["ADMIN"]).length);
   const field = navSectionsFor(["PROJECT_MANAGER"]);
-  assert.deepEqual(field.map((s) => s.group), [null, "Projects and staff", "Setup"]);
+  assert.deepEqual(field.map((s) => s.group), [null, "Business", "Staff", "Setup"]);
 });

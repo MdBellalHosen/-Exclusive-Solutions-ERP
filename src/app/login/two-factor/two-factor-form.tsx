@@ -2,10 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useT } from "@/components/lang";
 import { authClient } from "@/lib/auth-client";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 export function TwoFactorForm() {
+  const { t } = useT();
   const router = useRouter();
   const next = safeNextPath(useSearchParams().get("next"));
   const [useBackupCode, setUseBackupCode] = useState(false);
@@ -24,7 +26,7 @@ export function TwoFactorForm() {
 
     if (error) {
       setPending(false);
-      setError(error.message ?? "That code did not work. Try again.");
+      setError(error.message ?? t("That code did not work. Try again."));
       return;
     }
 
@@ -35,8 +37,8 @@ export function TwoFactorForm() {
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
       <div>
-        <label htmlFor="code" className="block text-sm font-medium text-slate-700">
-          {useBackupCode ? "Backup code" : "6-digit code"}
+        <label htmlFor="code" className="block text-sm font-medium text-white">
+          {useBackupCode ? t("Backup code") : t("6-digit code")}
         </label>
         <input
           id="code"
@@ -45,7 +47,7 @@ export function TwoFactorForm() {
           autoComplete="one-time-code"
           inputMode={useBackupCode ? "text" : "numeric"}
           pattern={useBackupCode ? undefined : "[0-9]{6}"}
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-center text-lg tracking-widest"
+          className="mt-1.5 block w-full rounded-2xl border border-white/45 bg-black/45 px-4 py-3 text-center text-xl tracking-widest text-white backdrop-blur-sm"
         />
       </div>
 
@@ -58,9 +60,9 @@ export function TwoFactorForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-brand-600 shadow-sm shadow-brand-900/10 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+        className="w-full rounded-full bg-green-700 px-4 py-3 text-base font-semibold text-white shadow-lg shadow-black/30 transition hover:bg-green-800 disabled:opacity-60"
       >
-        {pending ? "Checking…" : "Verify"}
+        {pending ? t("Checking…") : t("Verify")}
       </button>
 
       <button
@@ -69,9 +71,9 @@ export function TwoFactorForm() {
           setUseBackupCode(!useBackupCode);
           setError(null);
         }}
-        className="w-full text-sm text-slate-600 underline"
+        className="w-full text-sm text-white/90 underline"
       >
-        {useBackupCode ? "Use the authenticator app instead" : "Lost your phone? Use a backup code"}
+        {useBackupCode ? t("Use the authenticator app instead") : t("Lost your phone? Use a backup code")}
       </button>
     </form>
   );

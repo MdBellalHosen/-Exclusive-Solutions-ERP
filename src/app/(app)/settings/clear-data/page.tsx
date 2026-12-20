@@ -12,13 +12,14 @@ export default async function ClearDataPage() {
   const user = await requireUser();
   if (!user.roles.includes("ADMIN")) redirect("/?denied=1");
   const where = { companyId: DEFAULT_COMPANY_ID };
-  const [vouchers, invoices, bills, expenses, parties, projects] = await Promise.all([
+  const [vouchers, invoices, bills, expenses, parties, projects, stockMovements] = await Promise.all([
     prisma.voucher.count({ where }),
     prisma.invoice.count({ where }),
     prisma.bill.count({ where }),
     prisma.expenseClaim.count({ where }),
     prisma.party.count({ where }),
     prisma.project.count({ where }),
+    prisma.stockMovement.count({ where }),
   ]);
   return (
     <div className="max-w-3xl space-y-5">
@@ -35,6 +36,7 @@ export default async function ClearDataPage() {
             <li>{vouchers} vouchers, with receipts, payments and opening balances</li>
             <li>{invoices} invoices and {bills} bills, with their credit and debit notes</li>
             <li>{expenses} expenses, cheques, bank statements and reconciliations</li>
+            <li>{stockMovements} stock movements, so every item goes back to zero</li>
             <li>Recurring templates, books checks and go-live sign-offs</li>
           </ul>
           <p className="mt-2 text-slate-600">Numbering starts again from 1.</p>
@@ -44,6 +46,7 @@ export default async function ClearDataPage() {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700">
             <li>Company details, chart of accounts and bank accounts</li>
             <li>Tax rates, fiscal years and periods</li>
+            <li>Inventory items, with their prices</li>
             <li>Users, roles and 2FA</li>
             <li>The audit trail, which records this clear</li>
           </ul>

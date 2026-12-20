@@ -18,6 +18,10 @@ import { ProjectPnl } from "./project-pnl";
 import { MilestonesEditor, type MilestoneRow } from "../milestones-editor";
 import { ProjectForm } from "../project-form";
 import { AdminPurge } from "@/components/admin-controls";
+import { ProgressBar, ProjectPhoto } from "@/components/figures";
+import { getT } from "@/lib/i18n-server";
+import { projectProgress } from "@/lib/project-costing";
+import { ProgressForm } from "./progress-form";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -31,7 +35,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const project = await getProject(prisma, DEFAULT_COMPANY_ID, id);
   if (!project || (access === "own" && project.managerId !== user.id)) notFound();
 
+  const { t } = await getT();
+  const progress = projectProgress(project);
   const canEdit = can(user.roles, "documents.draft");
+  const canSetProgress = (canEdit || project.managerId === user.id) && (project.status === "PLANNED" || project.status === "RUNNING");
   const [billing, pnl, budgets, options] = await Promise.all([
     projectBilling(prisma, DEFAULT_COMPANY_ID, project.id),
     projectPnl(prisma, DEFAULT_COMPANY_ID, project.id, { today: toBusinessDate() }),
@@ -74,16 +81,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link href="/projects" className="text-sm text-slate-600 underline">
-            ← Projects
+      <header className="anim-rise relative overflow-hidden rounded-3xl bg-brand-900 text-white shadow-lift">
+        <ProjectPhoto type={project.type} className="anim-drift" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-brand-900/95 via-brand-900/80 to-brand-900/35" />
+        <div className="relative p-6 sm:p-8">
+          <Link href="/projects" className="text-sm text-white/90 underline">
+            ← {t("Projects")}
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold">
+          <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
             {project.code} {project.name}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {PROJECT_STATUS_LABELS[project.status]}
+          <p className="mt-1 text-sm text-white/90">
+            {t(PROJECT_STATUS_LABELS[project.status])}
             {project.customer && (
               <>
                 {" · "}
@@ -97,8 +106,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               </>
             )}
           </p>
+          {project.status !== "CANCELLED" && (
+            <div className="mt-6 max-w-md">
+              <p className="mb-2 flex items-baseline justify-between text-sm">
+                {t("Work done")} <span className="text-2xl font-bold tabular-nums">{progress}%</span>
+              </p>
+              <ProgressBar percent={progress} label={t("Work done")} />
+            </div>
+          )}
         </div>
       </header>
+
+      {canSetProgress && <ProgressForm key={project.progressPercent} projectId={project.id} value={project.progressPercent} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (

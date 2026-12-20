@@ -46,7 +46,31 @@
   --color-amber-900: #5e2e00;
 
   /* The page behind the cards: a whisper of the logo's navy, so white cards stand out. */
-  --color-canvas: #f3f6fb;
+  --color-canvas: #f5f7fb;
+
+  /* Fills that carry white text keep their own colours, apart from the same shade used as text:
+     in dark mode the text turns light while the button stays a button. */
+  --background-color-white: #ffffff;
+  --background-color-brand-500: #0053ae;
+  --background-color-brand-600: #003275;
+  --background-color-brand-700: #002a63;
+  --background-color-brand-800: #002254;
+  --background-color-brand-900: #001838;
+  --background-color-green-400: #5fb424;
+  --background-color-green-500: #3aa00c;
+  --background-color-green-600: #2b9701;
+  --background-color-green-700: #237a01;
+  --background-color-green-800: #1c6101;
+  --background-color-red-500: #fb2c36;
+  --background-color-red-600: #e7000b;
+  --background-color-red-700: #c10007;
+  --background-color-amber-400: #feab02;
+  --background-color-amber-500: #fd8102;
+  --background-color-slate-400: #90a1b9;
+  --background-color-slate-500: #62748e;
+  --background-color-slate-800: #1d293d;
+  --background-color-slate-900: #0f172b;
+  --border-color-brand-600: var(--background-color-brand-600);
 
   --shadow-card: 0 1px 2px rgb(0 34 84 / 0.04), 0 4px 16px -6px rgb(0 34 84 / 0.08);
   --shadow-lift: 0 2px 4px rgb(0 34 84 / 0.05), 0 14px 32px -12px rgb(0 34 84 / 0.22);
@@ -56,6 +80,92 @@
   --font-sans: var(--font-plex), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-montserrat), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Chart colours, checked for colour-blind separation on the white card and on the dark one. */
+:root {
+  --chart-revenue: #1f6fd0;
+  --chart-costs: #e07a00;
+  --chart-profit: #1c6101;
+  --part-1: #2b9701;
+  --part-2: #1f6fd0;
+  --part-3: #e07a00;
+  --part-4: #8b3fc4;
+  --part-5: #0f9aa8;
+  --part-6: #d6335c;
+  --part-other: #8a94a6;
+  --row-hover: #f7f9fc;
+}
+
+/* Dark mode, chosen with the button in the top bar (cookie "theme"). It turns the palette over, so
+   every page follows. Paper stays white, and the sign-in pages keep their photos as they are. */
+@media screen {
+  html[data-theme="dark"]:not(:has(.auth-frame)) {
+    color-scheme: dark;
+    --color-canvas: #0b1222;
+    --background-color-white: #131d33;
+    --row-hover: #18243e;
+    --chart-revenue: #3f86e0;
+    --chart-costs: #dd8420;
+    --chart-profit: #1f8a5a;
+    --part-1: #3f9e1c;
+    --part-2: #3f86e0;
+    --part-3: #d97706;
+    --part-4: #a566dc;
+    --part-5: #12a0ae;
+    --part-6: #e0527a;
+    --color-slate-50: #1a2640;
+    --color-slate-100: #22304c;
+    --color-slate-200: #2b3a58;
+    --color-slate-300: #41527a;
+    --color-slate-400: #7d8dac;
+    --color-slate-500: #94a3c0;
+    --color-slate-600: #a9b6cf;
+    --color-slate-700: #c5cfe2;
+    --color-slate-800: #dbe3f1;
+    --color-slate-900: #edf2fb;
+    --color-brand-50: #182a4a;
+    --color-brand-100: #1f3559;
+    --color-brand-200: #2d4b7c;
+    --color-brand-300: #4a72b3;
+    --color-brand-400: #6f9ae0;
+    --color-brand-500: #7fb0f5;
+    --color-brand-600: #8ab6f7;
+    --color-brand-700: #9cc3fa;
+    --color-brand-800: #cfe0fb;
+    --color-brand-900: #e4eefd;
+    --color-green-50: #12301a;
+    --color-green-100: #17401c;
+    --color-green-200: #22602a;
+    --color-green-500: #6cc43a;
+    --color-green-600: #74cc45;
+    --color-green-700: #86d65c;
+    --color-green-800: #a5e384;
+    --color-green-900: #c9f0b3;
+    --color-amber-50: #33270d;
+    --color-amber-100: #45330f;
+    --color-amber-200: #6b4e12;
+    --color-amber-600: #ffae4a;
+    --color-amber-700: #ffbe66;
+    --color-amber-800: #ffd08a;
+    --color-amber-900: #ffe3b3;
+    --color-red-50: #3a1720;
+    --color-red-100: #4c1c27;
+    --color-red-200: #702a38;
+    --color-red-600: #fb8a8a;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-blue-100: #1c3560;
+    --color-blue-800: #a9ccff;
+    --background-color-brand-600: #1d5fc2;
+    --background-color-brand-700: #174fa5;
+    --background-color-slate-800: #3a4b6f;
+    --background-color-slate-900: #3a4b6f;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -6px rgb(0 0 0 / 0.4);
+    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 32px -12px rgb(0 0 0 / 0.6);
+  }
+}
+
+@custom-variant dark (&:where([data-theme="dark"] *));
 
 @layer base {
   html {
@@ -99,7 +209,7 @@
 
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--color-brand-600);
+    accent-color: var(--background-color-brand-600);
   }
 
   /* Table headings: navy on a pale navy band, in sentence case. */
@@ -117,7 +227,7 @@
   }
 
   tbody tr:hover {
-    background-color: #f7f9fc;
+    background-color: var(--row-hover);
   }
 
   /* Primary buttons in the logo's navy get a soft depth, so they read as buttons at a glance. */
@@ -146,18 +256,112 @@
   }
 }
 
-/* The navy of the logo's ring, warmed at the top by its sun and at the foot by its leaf. */
-.brand-panel {
-  background:
-    radial-gradient(60% 22% at 12% -4%, rgb(254 171 2 / 0.16), transparent 70%),
-    radial-gradient(70% 20% at 100% 104%, rgb(43 151 1 / 0.18), transparent 70%),
-    linear-gradient(180deg, var(--color-brand-700) 0%, var(--color-brand-800) 45%, var(--color-brand-900) 100%);
-}
-
-/* A slim scrollbar that sits quietly on the navy sidebar. */
+/* A slim scrollbar that sits quietly in the sidebar. */
 .sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-color: rgb(0 34 84 / 0.16) transparent;
+}
+
+/* Movement: cards rise into place one after another, lines draw, bars grow, photos drift.
+   With "reduce motion" on, the base rule above turns all of it off and everything simply shows. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.09);
+  }
+}
+@keyframes ping-soft {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  0%,
+  60% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+.anim-rise,
+.stagger > * {
+  animation: rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 280ms;
+}
+.stagger > :nth-child(n + 6) {
+  animation-delay: 350ms;
+}
+.anim-draw {
+  stroke-dasharray: 1;
+  animation: draw 1100ms ease-out backwards;
+}
+.anim-fade {
+  animation: fade 700ms ease-out backwards;
+}
+.anim-grow-up {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-up 620ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.anim-grow-down {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: grow-up 620ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.anim-grow-across {
+  transform-origin: left;
+  animation: grow-across 900ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.anim-drift {
+  animation: drift 9s ease-out both;
+}
+.anim-ping {
+  animation: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.anim-shine {
+  animation: shine 2.6s ease-in-out infinite;
 }
 
 /* Cards: the white panels most pages are built from lift gently off the canvas. */

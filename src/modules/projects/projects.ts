@@ -289,6 +289,36 @@ export async function updateProject(db: Db, projectId: string, input: ProjectInp
 }
 
 /**
+ * Sets how much of the site work is done, 0 to 100. The accounts team can set it on any project;
+ * a project manager on the projects they manage.
+ */
+export async function setProgress(db: Db, projectId: string, companyId: string, percent: string, actor: Actor): Promise<void> {
+  if (!/^\d{1,3}$/.test(percent.trim()) || Number(percent) > 100) {
+    throw new LedgerError("INVALID_INPUT", "Enter the progress as a whole number from 0 to 100.");
+  }
+  const progressPercent = Number(percent);
+  await db.$transaction(async (tx) => {
+    const project = await tx.project.findFirst({ where: { id: projectId, companyId } });
+    if (!project) throw new LedgerError("NOT_FOUND", "Project not found.");
+    const manages = can(actor.roles, "projects.viewOwn") && project.managerId === actor.id;
+    if (!can(actor.roles, "documents.draft") && !manages) throw new LedgerError("NOT_ALLOWED", "Your role cannot update this project's progress.");
+    if (project.status !== "PLANNED" && project.status !== "RUNNING") {
+      throw new LedgerError("INVALID_STATUS", "Progress can change only while a project is planned or running.");
+    }
+    await tx.project.update({ where: { id: projectId }, data: { progressPercent } });
+    await writeAudit(tx, {
+      companyId,
+      userId: actor.id,
+      action: "UPDATE",
+      entity: "project",
+      entityId: projectId,
+      before: { progressPercent: project.progressPercent },
+      after: { progressPercent },
+    });
+  });
+}
+
+/**
  * Replaces a project's milestone plan. Milestones that already have an invoice keep
  * their percent and amount and cannot be removed; their name and due date can change.
  */
@@ -450,28 +480,6 @@ export async function invoiceMilestone(
     },
     actor,
   );
-}
-
-export async function listProjects(db: Db, companyId: string, options: { managerId?: string; search?: string } = {}) {
-  const search = options.search?.trim();
-  return db.project.findMany({
-    where: {
-      companyId,
-      ...(options.managerId ? { managerId: options.managerId } : {}),
-      ...(search
-        ? {
-            OR: [
-              { code: { contains: search, mode: "insensitive" } },
-              { name: { contains: search, mode: "insensitive" } },
-              { district: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: [{ createdAt: "desc" }],
-    take: 200,
-    include: { customer: { select: { name: true } } },
-  });
 }
 
 export async function getProject(db: Db, companyId: string, projectId: string) {

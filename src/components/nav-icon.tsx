@@ -3,6 +3,8 @@ import {
   BadgePercent,
   Banknote,
   BookOpen,
+  Boxes,
+  ChartPie,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -36,6 +38,8 @@ import {
 /** One icon per menu link, by its address. Kept out of lib/navigation so that file stays free of React. */
 const ICONS: Record<string, LucideIcon> = {
   "/": LayoutDashboard,
+  "/accounts": ChartPie,
+  "/inventory": Boxes,
   "/vouchers": BookOpen,
   "/customers": Users,
   "/invoices": FileText,

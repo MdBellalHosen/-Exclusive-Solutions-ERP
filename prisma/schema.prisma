@@ -135,6 +135,23 @@ enum DocumentStatus {
   CANCELLED
 }
 
+enum StockCategory {
+  PANEL
+  INVERTER
+  BATTERY
+  STRUCTURE
+  CABLE
+  ACCESSORY
+  OTHER
+}
+
+/// IN: received. OUT: issued to a project or sold. COUNT: corrected to what was counted on the shelf.
+enum StockMovementType {
+  IN
+  OUT
+  COUNT
+}
+
 enum TaxKind {
   VAT
   VDS
@@ -232,6 +249,8 @@ model Company {
   goLiveSignoffs     GoLiveSignoff[]
   recurringVouchers  RecurringVoucher[]
   recurringInvoices  RecurringInvoice[]
+  stockItems         StockItem[]
+  stockMovements     StockMovement[]
 
   @@map("companies")
 }
@@ -274,6 +293,7 @@ model User {
   goLiveSignoffs           GoLiveSignoff[]
   recurringVouchers        RecurringVoucher[]
   recurringInvoices        RecurringInvoice[]
+  stockMovements           StockMovement[]
 
   @@map("users")
 }
@@ -547,6 +567,8 @@ model Project {
   commissioningDate     DateTime?     @map("commissioning_date") @db.Date
   closedAt              DateTime?     @map("closed_at")
   managerId             String?       @map("manager_id")
+  /// How much of the site work is done, 0 to 100, set by the project's manager or the accounts team.
+  progressPercent       Int           @default(0) @map("progress_percent")
   notes                 String?
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
@@ -563,6 +585,7 @@ model Project {
   bills         Bill[]
   billLines     BillLine[]
   expenseClaims ExpenseClaim[]
+  stockMovements StockMovement[]
 
   @@unique([companyId, code])
   @@map("projects")
@@ -1344,4 +1367,53 @@ model GoLiveSignoff {
 
   @@unique([companyId, userId])
   @@map("go_live_signoffs")
+}
+
+// ─── Inventory ────────────────────────────────────────────────────────────
+
+/// Something kept in the store. Stock is counted here in units; the ledger is not touched, because
+/// equipment is expensed to the project when its bill is posted.
+model StockItem {
+  id           String        @id @default(cuid())
+  companyId    String        @map("company_id")
+  sku          String
+  name         String
+  category     StockCategory
+  unit         String        @default("pcs")
+  /// Latest purchase price per unit, used to value what is on hand.
+  unitCost     Decimal       @default(0) @map("unit_cost") @db.Decimal(18, 2)
+  /// Warn when stock falls to this or below; zero means no warning.
+  reorderLevel Decimal       @default(0) @map("reorder_level") @db.Decimal(14, 3)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  company   Company         @relation(fields: [companyId], references: [id])
+  movements StockMovement[]
+
+  @@unique([companyId, sku])
+  @@map("stock_items")
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  companyId   String            @map("company_id")
+  itemId      String            @map("item_id")
+  type        StockMovementType
+  date        DateTime          @db.Date
+  /// Signed: positive adds to stock, negative takes from it.
+  quantity    Decimal           @db.Decimal(14, 3)
+  projectId   String?           @map("project_id")
+  note        String?
+  createdById String            @map("created_by_id")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  item      StockItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  project   Project?  @relation(fields: [projectId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+
+  @@index([companyId, date])
+  @@index([itemId])
+  @@index([projectId])
+  @@map("stock_movements")
 }
