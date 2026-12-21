@@ -198,9 +198,9 @@ jobs:
 
           echo "13. Projects list and form open"
           curl -s -b assistant.txt -o page.html -w "   /projects: %{http_code}\n" http://localhost:3000/projects
-          grep -q 'No running projects' page.html
-          curl -s -b assistant.txt -o page.html -w "   /projects?view=all: %{http_code}\n" "http://localhost:3000/projects?view=all"
           grep -q 'No projects yet' page.html
+          curl -s -b assistant.txt -o page.html -w "   /projects?view=running: %{http_code}\n" "http://localhost:3000/projects?view=running"
+          grep -q 'No projects with this status' page.html
           curl -s -b assistant.txt -o page.html -w "   /projects/new: %{http_code}\n" http://localhost:3000/projects/new
           grep -q 'Defect liability' page.html
 
