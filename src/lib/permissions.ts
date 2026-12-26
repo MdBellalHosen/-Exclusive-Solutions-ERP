@@ -103,6 +103,8 @@ export function projectAccess(roles: readonly RoleName[]): "all" | "own" | "none
 export const TWO_FACTOR_REQUIRED_ROLES: readonly RoleName[] = ["ADMIN", "ACCOUNTANT"];
 
 export function requiresTwoFactor(roles: readonly RoleName[]): boolean {
+  // Server-side switch. Only an explicit "false" turns the rule off, so it stays on by default.
+  if (process.env.REQUIRE_TWO_FACTOR === "false") return false;
   return roles.some((role) => TWO_FACTOR_REQUIRED_ROLES.includes(role));
 }
 

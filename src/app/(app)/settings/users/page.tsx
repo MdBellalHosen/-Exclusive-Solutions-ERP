@@ -18,7 +18,8 @@ export default async function UsersPage() {
         <h1 className="text-2xl font-semibold">Users &amp; roles</h1>
         <p className="mt-1 max-w-3xl text-sm text-slate-600">
           Add the people who use the ERP and choose what each may do. New people get a temporary password,
-          shown once. Admins and Accountants must turn on two-factor authentication at their first sign-in.
+          shown once. {requiresTwoFactor(["ADMIN"]) &&
+            "Admins and Accountants must turn on two-factor authentication at their first sign-in."}
         </p>
       </header>
 

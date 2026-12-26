@@ -61,6 +61,19 @@ test("2FA is required for Admin and Accountant only", () => {
   assert.equal(requiresTwoFactor([]), false);
 });
 
+test("REQUIRE_TWO_FACTOR=false turns the 2FA rule off; anything else leaves it on", () => {
+  const before = process.env.REQUIRE_TWO_FACTOR;
+  try {
+    process.env.REQUIRE_TWO_FACTOR = "false";
+    assert.equal(requiresTwoFactor(["ADMIN"]), false);
+    process.env.REQUIRE_TWO_FACTOR = "";
+    assert.equal(requiresTwoFactor(["ADMIN"]), true);
+  } finally {
+    if (before === undefined) delete process.env.REQUIRE_TWO_FACTOR;
+    else process.env.REQUIRE_TWO_FACTOR = before;
+  }
+});
+
 test("role names are checked", () => {
   for (const role of ROLES) assert.equal(isRole(role), true);
   assert.equal(isRole("SUPERUSER"), false);
