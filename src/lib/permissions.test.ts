@@ -54,23 +54,33 @@ test("several roles combine, and no role grants nothing", () => {
   assert.equal(can([], "reports.view"), false);
 });
 
-test("2FA is required for Admin and Accountant only", () => {
-  assert.equal(requiresTwoFactor(["ADMIN"]), true);
-  assert.equal(requiresTwoFactor(["ACCOUNTANT"]), true);
-  assert.equal(requiresTwoFactor(["PROJECT_MANAGER", "AUDITOR"]), false);
-  assert.equal(requiresTwoFactor([]), false);
+/** Runs `check` with REQUIRE_TWO_FACTOR set to `value` (undefined removes it), then puts it back. */
+function withTwoFactorSetting(value: string | undefined, check: () => void) {
+  const before = process.env.REQUIRE_TWO_FACTOR;
+  const set = (next: string | undefined) => {
+    if (next === undefined) delete process.env.REQUIRE_TWO_FACTOR;
+    else process.env.REQUIRE_TWO_FACTOR = next;
+  };
+  try {
+    set(value);
+    check();
+  } finally {
+    set(before);
+  }
+}
+
+test("REQUIRE_TWO_FACTOR=true requires 2FA for Admin and Accountant only", () => {
+  withTwoFactorSetting("true", () => {
+    assert.equal(requiresTwoFactor(["ADMIN"]), true);
+    assert.equal(requiresTwoFactor(["ACCOUNTANT"]), true);
+    assert.equal(requiresTwoFactor(["PROJECT_MANAGER", "AUDITOR"]), false);
+    assert.equal(requiresTwoFactor([]), false);
+  });
 });
 
-test("REQUIRE_TWO_FACTOR=false turns the 2FA rule off; anything else leaves it on", () => {
-  const before = process.env.REQUIRE_TWO_FACTOR;
-  try {
-    process.env.REQUIRE_TWO_FACTOR = "false";
-    assert.equal(requiresTwoFactor(["ADMIN"]), false);
-    process.env.REQUIRE_TWO_FACTOR = "";
-    assert.equal(requiresTwoFactor(["ADMIN"]), true);
-  } finally {
-    if (before === undefined) delete process.env.REQUIRE_TWO_FACTOR;
-    else process.env.REQUIRE_TWO_FACTOR = before;
+test("the 2FA rule is off when set to false, and by default while the team is testing", () => {
+  for (const value of ["false", "", undefined]) {
+    withTwoFactorSetting(value, () => assert.equal(requiresTwoFactor(["ADMIN"]), false));
   }
 });
 
