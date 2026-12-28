@@ -104,6 +104,8 @@ jobs:
 
       # Starts the production build and checks the login flow end to end over HTTP.
       - name: Login smoke test
+        env:
+          REQUIRE_TWO_FACTOR: "true"
         run: |
           npm run create-user -- --email ci-admin@example.com --name "CI Admin" --role ADMIN --password "ci-password-0123"
           cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/

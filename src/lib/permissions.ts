@@ -102,9 +102,16 @@ export function projectAccess(roles: readonly RoleName[]): "all" | "own" | "none
 /** Roles that must use an authenticator app (PRD: 2FA for Admin and Accountant). */
 export const TWO_FACTOR_REQUIRED_ROLES: readonly RoleName[] = ["ADMIN", "ACCOUNTANT"];
 
+/**
+ * TEMPORARY: off while the team tests the app. Set back to true before real books go in.
+ * REQUIRE_TWO_FACTOR ("true" or "false") overrides this without a code change.
+ */
+const TWO_FACTOR_RULE_DEFAULT: boolean = false;
+
 export function requiresTwoFactor(roles: readonly RoleName[]): boolean {
-  // Server-side switch. Only an explicit "false" turns the rule off, so it stays on by default.
-  if (process.env.REQUIRE_TWO_FACTOR === "false") return false;
+  const setting = process.env.REQUIRE_TWO_FACTOR;
+  const ruleOn = setting === "true" || (setting !== "false" && TWO_FACTOR_RULE_DEFAULT);
+  if (!ruleOn) return false;
   return roles.some((role) => TWO_FACTOR_REQUIRED_ROLES.includes(role));
 }
 
